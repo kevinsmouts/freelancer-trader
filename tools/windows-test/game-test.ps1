@@ -4,10 +4,11 @@
 #   powershell -ExecutionPolicy Bypass -File game-test.ps1
 #
 # It watches the game's memory and save folder and logs every change. It changes nothing
-# unless you press W, which adds 1,000 credits after backing up your saves.
+# unless you press W (add 1,000 credits) or L (take 500), and it backs up your saves first.
 # Everything goes into a "results" folder next to this script, copies of changed saves included.
 #
 # Memory addresses: biqqles/flair (MPL-2.0), for Freelancer 1.1.
+# Player record offsets: the PlayerData layout in FLHook's FLCoreServer.h.
 
 param([string]$SaveFolder = "")
 
@@ -109,6 +110,15 @@ public static class GameMemory
         string path = name.ToString();
         return path.Substring(path.LastIndexOf('\\') + 1);
     }
+
+    // How far an address is from the start of the program file it belongs to.
+    public static long OffsetInOwner(IntPtr process, long address)
+    {
+        Region region;
+        IntPtr size = new IntPtr(Marshal.SizeOf(typeof(Region)));
+        if (VirtualQueryEx(process, new IntPtr(address), out region, size) == IntPtr.Zero) return -1;
+        return address - (long)region.AllocationBase;
+    }
 }
 '@
 
@@ -127,7 +137,7 @@ function Log([string]$text) {
     Add-Content -Path $logFile -Value $line -Encoding UTF8
 }
 
-function Read-Int([int]$at) {
+function Read-Int([long]$at) {
     $bytes = [GameMemory]::Read($script:process, $at, 4)
     if ($null -eq $bytes) { return $null }
     return [BitConverter]::ToInt32($bytes, 0)
@@ -207,23 +217,55 @@ function Get-SaveSummary([string]$path) {
 
 # --- What the keys do ------------------------------------------------------------------------
 
-$script:places = @()
+# The game's own record of the player, kept by the server part of the game, which also runs in
+# single player. What the screen shows is a copy of it.
+$Field = @{ Ship = 0x264; Credits = 0x31C; System = 0x3E0; Base = 0x3EC; LastBase = 0x3F0 }
+$script:record = 0
 
-function Log-Places {
-    if ($script:places.Count -eq 0) { return }
-    Log "Places that held your credits when first searched, grouped by what they hold now:"
-    $script:places |
-        ForEach-Object { New-Object PSObject -Property @{ At = $_; Value = (Read-Int64Address $_) } } |
-        Group-Object Value | ForEach-Object {
-            $where = $_.Group | Select-Object -First 60 | ForEach-Object { "0x{0:X} ({1})" -f $_.At, [GameMemory]::Owner($script:process, $_.At) }
-            Log ("  {0}: {1}" -f $_.Name, ($where -join ", "))
-        }
+function Get-SavedShip {
+    $newest = Get-Saves | Where-Object { $_.Name -ne "Restart.fl" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $newest) { return $null }
+    $text = [IO.File]::ReadAllText($newest.FullName)
+    $found = [regex]::Match($text, "(?im)^\s*ship_archetype[ \t]*=[ \t]*(\d+)")
+    if (-not $found.Success) { return $null }
+    return [BitConverter]::ToInt32([BitConverter]::GetBytes([uint32]$found.Groups[1].Value), 0)
 }
 
-function Read-Int64Address([long]$at) {
-    $bytes = [GameMemory]::Read($script:process, $at, 4)
-    if ($null -eq $bytes) { return "unreadable" }
-    return [BitConverter]::ToInt32($bytes, 0)
+function Find-Record {
+    $script:record = 0
+    $ship = Get-SavedShip
+    if ($null -eq $ship) { Log "RECORD: no save tells me which ship you fly."; return }
+    $shown = Read-Int $Address.Credits
+    $matching = @()
+    foreach ($at in [GameMemory]::Find($script:process, $ship, 5000)) {
+        $start = $at - $Field.Ship
+        $credits = Read-Int ($start + $Field.Credits)
+        $system = Read-Int ($start + $Field.System)
+        # Ids always have the top bit set, so as a signed number they are negative.
+        if ($null -eq $credits -or $null -eq $system -or $system -ge 0) { continue }
+        Log ("  candidate 0x{0:X}: credits={1}" -f $start, $credits)
+        if ($credits -eq $shown) { $matching += $start }
+    }
+    if ($matching.Count -ne 1) { Log ("RECORD: {0} candidates match the {1} credits on screen, need exactly 1." -f $matching.Count, $shown); return }
+    $script:record = $matching[0]
+    Log ("RECORD found at 0x{0:X}" -f $script:record)
+    $pointer = [BitConverter]::ToInt32([BitConverter]::GetBytes([uint32]$script:record), 0)
+    # A fixed place in a program file that points at the record lets the bridge find it without a search.
+    foreach ($at in [GameMemory]::Find($script:process, $pointer, 200)) {
+        $owner = [GameMemory]::Owner($script:process, $at)
+        if ($owner -ne "heap") { Log ("  pointed at by {0}+0x{1:X}" -f $owner, [GameMemory]::OffsetInOwner($script:process, $at)) }
+    }
+}
+
+function Read-Field([string]$name) {
+    if ($script:record -eq 0) { return $null }
+    return Read-Int ($script:record + $Field[$name])
+}
+
+function Read-Id([string]$name) {
+    $value = Read-Field $name
+    if ($null -eq $value) { return $null }
+    return [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$value), 0)
 }
 
 function Ask-Credits {
@@ -236,26 +278,17 @@ function Ask-Credits {
 function Compare-Credits {
     $shown = Ask-Credits
     if ($null -eq $shown) { return }
-    $read = Read-Int $Address.Credits
-    if ($shown -eq $read) { $verdict = "MATCH" } else { $verdict = "DIFFERENT" }
-    Log "CHECK: game shows $shown, memory says $read. $verdict"
-    if ($script:places.Count -eq 0) {
-        Log "Searching memory for $shown..."
-        $script:places = @([GameMemory]::Find($script:process, $shown, 500))
-        Log ("Found in {0} places." -f $script:places.Count)
-    }
-    Log-Places
+    Log ("CHECK: game shows {0}, screen copy says {1}, record says {2}" -f $shown, (Read-Int $Address.Credits), (Read-Field "Credits"))
+    if ($script:record -eq 0) { Find-Record }
 }
 
-function Add-TestCredits {
+function Change-Credits([int]$change) {
     if (-not (Read-Int $Address.LoggedIn) -or -not (Read-Int $Address.SinglePlayer)) {
         Log "WRITE REFUSED: memory doesn't say that a single-player game is loaded."; return
     }
     if (Read-Int $Address.InSpace) { Log "WRITE REFUSED: dock at a base first."; return }
     $shown = Ask-Credits
     if ($null -eq $shown) { return }
-    $read = Read-Int $Address.Credits
-    if ($shown -ne $read) { Log "WRITE REFUSED: game shows $shown but memory says $read, so the address is wrong. Press C instead."; return }
 
     if (-not (Test-Path $SaveFolder)) { Log "WRITE REFUSED: can't back up your saves, because their folder wasn't found."; return }
     $backup = Join-Path $results "saves-before-write"
@@ -264,17 +297,19 @@ function Add-TestCredits {
         Log "Saves backed up to $backup"
     }
 
-    Log "Searching memory for $shown before the write..."
-    $script:places = @([GameMemory]::Find($script:process, $shown, 500))
-    Log ("Found in {0} places." -f $script:places.Count)
-
-    if ((Read-Int $Address.Credits) -ne $shown) { Log "WRITE REFUSED: credits changed meanwhile."; return }
-    $target = $shown + 1000
-    $ok = [GameMemory]::WriteInt($game.Id, $Address.Credits, $target)
-    Log "WRITE: $shown -> $target, accepted by Windows: $ok"
+    # Search again each time: the game may have moved the record.
+    Find-Record
+    if ($script:record -eq 0) { Log "WRITE REFUSED: the player record wasn't found."; return }
+    if ((Read-Int $Address.Credits) -ne $shown -or (Read-Field "Credits") -ne $shown) {
+        Log "WRITE REFUSED: the game, the screen copy and the record don't agree on your credits."; return
+    }
+    $target = $shown + $change
+    if ($target -lt 0) { Log "WRITE REFUSED: that would leave you below zero."; return }
+    $okRecord = [GameMemory]::WriteInt($game.Id, $script:record + $Field.Credits, $target)
+    $okScreen = [GameMemory]::WriteInt($game.Id, $Address.Credits, $target)
+    Log "WRITE: $shown -> $target, record: $okRecord, screen copy: $okScreen"
     Start-Sleep -Seconds 2
-    Log ("Two seconds later memory says {0}" -f (Read-Int $Address.Credits))
-    Log-Places
+    Log ("Two seconds later: screen copy {0}, record {1}" -f (Read-Int $Address.Credits), (Read-Field "Credits"))
 }
 
 function Show-Keys {
@@ -282,6 +317,7 @@ function Show-Keys {
     Write-Host "Watching. Click this window, then press:"
     Write-Host "  C  compare the credits the game shows with memory"
     Write-Host "  W  add 1,000 credits (docked only, saves are backed up first)"
+    Write-Host "  L  take 500 credits (same conditions)"
     Write-Host "  N  write a note in the log"
     Write-Host "  Q  finish"
     Write-Host ""
@@ -296,17 +332,33 @@ foreach ($file in Get-Saves) {
     catch { Log ("Existing save {0} could not be read: {1}" -f $file.Name, $_.Exception.Message) }
 }
 
-Show-Keys
 $last = @{}
 $copyNumber = 0
+$nextSearch = Get-Date
+Show-Keys
 
 while (-not $game.HasExited) {
+    $loaded = Read-Int $Address.LoggedIn
+    if ($script:record -ne 0) {
+        # Reloading or changing ship can move or change the record: drop it when it stops looking right.
+        $system = Read-Field "System"
+        if (-not $loaded -or $null -eq $system -or $system -ge 0) { Log "RECORD lost."; $script:record = 0 }
+    }
+    if ($script:record -eq 0 -and $loaded -and (Get-Date) -ge $nextSearch) {
+        try { Find-Record } catch { Log ("Search failed, will retry: " + $_.Exception.Message) }
+        $nextSearch = (Get-Date).AddSeconds(20)
+    }
+
     $now = [ordered]@{
         "Game loaded"   = Read-Int $Address.LoggedIn
         "Single player" = Read-Int $Address.SinglePlayer
         "Character"     = Read-Text $Address.Name 24
         "In space"      = Read-Int $Address.InSpace
         "Credits"       = Read-Int $Address.Credits
+        "Record credits"   = Read-Field "Credits"
+        "Record system"    = Read-Id "System"
+        "Record base"      = Read-Id "Base"
+        "Record last base" = Read-Id "LastBase"
     }
     foreach ($key in $now.Keys) {
         if (-not $last.ContainsKey($key) -or $last[$key] -ne $now[$key]) {
@@ -333,7 +385,8 @@ while (-not $game.HasExited) {
         $key = [Console]::ReadKey($true).Key
         try {
             if ($key -eq "C") { Compare-Credits; Show-Keys }
-            elseif ($key -eq "W") { Add-TestCredits; Show-Keys }
+            elseif ($key -eq "W") { Change-Credits 1000; Show-Keys }
+            elseif ($key -eq "L") { Change-Credits -500; Show-Keys }
             elseif ($key -eq "N") { Log ("NOTE: " + (Read-Host "Note")); Show-Keys }
             elseif ($key -eq "Q") { break }
         }

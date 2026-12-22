@@ -160,10 +160,15 @@ Agreed on 22 December 2026, **not built**. The terms are defined in [CONTEXT.md]
 
 A **bridge** runs on the game computer, single player only, and serves the app over the home network. It refuses to run on a game version it doesn't recognise. For now it is for one player, not for distribution.
 
-| Source | Gives | Limit |
-|---|---|---|
-| Save files (HD Edition writes them as plain text) | Base, system, ship, cargo, reputation, visited places | Only as fresh as the last save; whether every landing saves is untested |
-| Game memory, at the [addresses flair found](https://github.com/biqqles/flair/blob/master/flair/hook/process/__init__.py) for v1.1 | Credits, docked or in space | Untested on HD Edition; writing may change only the display |
+A first test on the player's PC, on 22 December 2026, found:
+
+- **Reading credits works.** The [address flair uses](https://github.com/biqqles/flair/blob/master/flair/hook/process/__init__.py) matched the screen in every check and followed every trade. `Freelancer.exe` reports version 1.0.1223.11 and the DLLs 1.0.1254.11, so recognise the game by the file's SHA-256 (`10CD298D…F9EF6`), not by its version.
+- **Autosaves happen on take-off, not on landing.** Both departures wrote `AutoSave.fl` 6 to 9 seconds before the ship was in space; neither landing wrote anything. Story missions also save. A save therefore can't tell the app where the player has just landed.
+- **Saves are plain text**, with credits, system, base, ship, cargo, reputation and visited objects. Items are ids: a hash of the lower-cased nickname, checked against the Rhino, the visited systems and the nanobots in the test saves.
+- **That credits address is only the screen's copy.** With 702 real credits and 4,702 written there, the game allowed a purchase, then set the balance to 0. The shop checks the copy, but the payment comes out of the real balance and stops at zero.
+- **The docked flag also changes when the player hasn't landed**, so it can't be used alone.
+
+The real balance should be in the server library's player record, which [FLHook's headers](https://github.com/DiscoveryGC/FLHook/blob/master/Source/FLHookPluginSDK/headers/FLCoreServer.h) describe: credits at `0x31C`, system at `0x3E0`, base at `0x3EC`, last base at `0x3F0`. One place in memory behaved that way in the test. **Not yet confirmed**: a second test checks it, and whether writing there holds.
 
 - **First version** fills in credits and current base. Ship, cargo, reputation and systems follow.
 - **Current base** is the last base docked at, even in flight.
