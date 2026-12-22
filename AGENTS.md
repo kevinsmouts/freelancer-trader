@@ -6,10 +6,11 @@ The core question every tool here answers: **given where I am and what I can rea
 
 ## Status
 
-**v0.1.0, unpackaged.** A web app ranks trades from real game data that a script extracts from the player's own install. It runs from source with `pnpm dev`. Packaging it as a v1 is still to be discussed.
+**v0.1.0, unpackaged.** A web app ranks trades, loops and ways to a destination from real game data that a script extracts from the player's own install. It runs from source with `pnpm dev`. Packaging it as a v1 is still to be discussed.
 
 ## Documentation
 
+- `CONTEXT.md`: the project's vocabulary (trade, leg, route, loop, hassle...). Use these words in code and interface.
 - `docs/architecture.md`: how the extractor, the data format, flight times, ranking and the app work, the reasons behind each decision, known limits, and what packaging must solve. Read it before changing any of them. Update it with the change, and record new decisions and their reasons there.
 - `docs/research/commodity-price-data.md`: the game's file formats, how prices and travel times are computed, and the licences of other tools. Read it before touching extraction rules or looking at another project's code.
 
@@ -34,7 +35,7 @@ Run in `app/`, with pnpm, not npm:
 - **System**: a star system (e.g. New York, California). The map is a graph of systems.
 - **Base**: anywhere you can dock and trade: a planet, station or outpost. Each base sits in one system and belongs to one faction.
 - **Commodity**: a tradeable good (e.g. Gold, Engine Components, Cardamine). A base sells some commodities and buys others, each at its own price.
-- **Route**: buy at base A, fly to base B, sell there. The app ranks single trades; chaining them (the cargo sold at B pays for a load to C) is not built.
+- **Trade**: buy at base A, fly to base B, sell there. A **route** is one or more legs, where each sale pays for the next load; a **loop** is a route that ends where it began.
 - **Connections**: **trade lanes** link points inside a system and are much faster than cruising through open space. **Jump gates** and **jump holes** connect systems. Travel time depends on which of these a path uses, so straight-line distance is a poor proxy.
 - **Constraints on the player**:
   - **Cargo hold**: how many units the ship carries. This caps the profit of a single trip.
@@ -44,7 +45,9 @@ Run in `app/`, with pnpm, not npm:
 
 ## What "best" means
 
-Rank routes by **profit per trip** by default: the player's choice. It is `sell price × units that survive the flight − buy price × units bought`, where units bought is the smaller of what fits in the hold and what the player can afford. Ties go to the shorter trip. **Profit per minute** is the second ranking, and the softer figure, since flight times are modelled from the map and not measured in the game.
+Rank single trades by **profit per trip** by default: the player's choice. It is `sell price × units that survive the flight − buy price × units bought`, where units bought is the smaller of what fits in the hold and what the player can afford. Ties go to the shorter trip. **Profit per minute** is the second ranking, and the softer figure, since flight times are modelled from the map and not measured in the game.
+
+Rank **loops by profit per minute**, because they are repeated. Rank **ways to a destination by total profit** within the player's limit on extra minutes. Every time includes **hassle**, extra seconds per jump and per stop.
 
 Ranking per trip ignores distance, so with everything ticked the top route can start on the far side of the map. The player's ticked systems are what keep it within reach.
 

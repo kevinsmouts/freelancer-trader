@@ -148,6 +148,12 @@ describe("extractUniverse", () => {
     expect(universe.commodities.find((c) => c.id === "commodity_ore")?.decaySeconds).toBeUndefined();
   });
 
+  it("marks as contraband only what lawful factions scan for", () => {
+    expect(universe.commodities.find((c) => c.id === "commodity_gems")?.scannedBy).toEqual(["aa_grp"]);
+    // Pirates scan for ore, to rob it.
+    expect(universe.commodities.find((c) => c.id === "commodity_ore")?.scannedBy).toEqual([]);
+  });
+
   it("turns a commodity's icon into a PNG and warns about unreadable ones", () => {
     expect(universe.commodities.find((c) => c.id === "commodity_ore")?.icon).toBe("icons/commodity_ore.png");
     expect(icons.get("icons/commodity_ore.png")?.subarray(1, 4).toString()).toBe("PNG");

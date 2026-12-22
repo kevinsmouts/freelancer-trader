@@ -69,42 +69,55 @@
     {
       "id": "water",
       "name": "Water",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": []
     },
     {
       "id": "food",
       "name": "Food Rations",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": []
     },
     {
       "id": "consumer",
       "name": "Consumer Goods",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": []
     },
     {
       "id": "boron",
       "name": "Boron",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": [
+        "kestrel_authority"
+      ]
     },
     {
       "id": "hull",
       "name": "Ship Hull Panels",
-      "volume": 2
+      "volume": 2,
+      "scannedBy": []
     },
     {
       "id": "engine",
       "name": "Engine Components",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": []
     },
     {
       "id": "gold",
       "name": "Gold",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": [
+        "kestrel_authority",
+        "orin_corp"
+      ]
     },
     {
       "id": "optronics",
       "name": "Optronics",
-      "volume": 1
+      "volume": 1,
+      "scannedBy": []
     }
   ],
   "bases": [

@@ -1,4 +1,5 @@
-import { DEFAULT_TRAVEL, type RankBy, type TravelModel } from "./routes";
+import { DEFAULT_HASSLE, DEFAULT_TRAVEL, type Hassle, type TravelModel } from "./flights";
+import type { RankBy } from "./trades";
 import type { Universe } from "./types";
 
 /** What the player has told the app. Saved in the browser between visits. */
@@ -17,7 +18,21 @@ export interface Settings {
   /** Which list the access panel shows. */
   pickerTab: PickerTab;
   travel: TravelModel;
+  hassle: Hassle;
+  /** Commodity ids the player won't carry. */
+  avoid: string[];
+  mode: PlanMode;
+  /** Loops: most stops, and whether they must pass through `here`. */
+  maxStops: 2 | 3;
+  throughHere: boolean;
+  /** Go to: the destination ("" when none is picked), most minutes added each way, and whether to come back. */
+  destination: string;
+  maxDetour: number;
+  andBack: boolean;
 }
+
+/** The three kinds of plan on the main page. */
+export type PlanMode = "trades" | "loops" | "go-to";
 
 export type PickerTab = "factions" | "systems" | "bases";
 
@@ -51,6 +66,14 @@ export function defaultSettings(universe: Universe): Settings {
     rankBy: "profit",
     pickerTab: "factions",
     travel: { ...DEFAULT_TRAVEL },
+    hassle: { ...DEFAULT_HASSLE },
+    avoid: [],
+    mode: "trades",
+    maxStops: 3,
+    throughHere: false,
+    destination: "",
+    maxDetour: 10,
+    andBack: false,
   };
 }
 
@@ -91,6 +114,11 @@ export function loadSettings(universe: Universe): Settings {
     rankBy: saved.rankBy === "profitPerMinute" ? "profitPerMinute" : "profit",
     pickerTab: saved.pickerTab === "systems" || saved.pickerTab === "bases" ? saved.pickerTab : "factions",
     travel: { ...defaults.travel, ...saved.travel },
+    hassle: { ...defaults.hassle, ...saved.hassle },
+    avoid: ids(saved.avoid, universe.commodities) ?? defaults.avoid,
+    mode: saved.mode === "loops" || saved.mode === "go-to" ? saved.mode : "trades",
+    maxStops: saved.maxStops === 2 ? 2 : 3,
+    destination: saved.destination && known.has(saved.destination) ? saved.destination : defaults.destination,
   };
 }
 

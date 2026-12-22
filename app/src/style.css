@@ -9,6 +9,7 @@
   --accent-dim: #1d4a5c;
   --good: #7ad694;
   --warn: #f0b35a;
+  --danger: #ff8d7a;
   --radius: 8px;
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -129,12 +130,12 @@ a { color: var(--accent); }
 .map-button svg { width: 18px; height: 18px; }
 .trip-column[hidden] + .results { grid-column: 1 / -1; }
 @media (max-width: 900px) {
-  /* One column: the trade, its maps, then the list. */
+  /* One column: the plan, its maps, then the list. */
   .trades { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .trades .results { display: contents; }
   .trip-column { position: static; max-height: none; order: 1; }
   #routes { order: 2; }
-  #best { scroll-margin-top: calc(var(--topbar-h, 57px) + 12px); }
+  #best, #trip-maps { scroll-margin-top: calc(var(--topbar-h, 57px) + 12px); }
 }
 
 .count { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -234,19 +235,14 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .best {
   background: linear-gradient(135deg, var(--panel-2), var(--panel));
   border: 1px solid var(--accent-dim); border-radius: var(--radius); padding: 18px 20px;
-  /* Steps sit beside the figures when there's room, below them when there isn't. */
-  display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center;
+  display: flex; flex-direction: column; gap: 14px;
 }
-.best .steps { flex: 1 1 340px; }
 .best-figures { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
 .best-figures .big { white-space: nowrap; }
 .best-figures div { display: flex; flex-direction: column; }
 .label { font-size: 12px; color: var(--muted); }
 .big { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .best-figures .ranked .big { color: var(--good); }
-.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-.steps small { margin-left: 6px; }
-
 table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
 th { font-size: 12px; font-weight: 500; color: var(--muted); background: var(--panel-2); }
@@ -274,7 +270,7 @@ tbody tr:hover { background: var(--panel-2); }
   #routes .commodity { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
   #routes .commodity .icon { grid-row: span 2; align-self: center; }
   #routes .commodity > span:nth-child(2):last-child { grid-row: span 2; align-self: center; }
-  #routes .commodity .perishable { justify-self: start; }
+  #routes .commodity .good-label { grid-column: 2; justify-self: start; }
   #routes .place-cell { gap: 8px; }
   #routes .place-icon.round { width: 24px; height: 24px; }
   #routes .place-icon.round svg { width: 16px; height: 16px; }
@@ -282,13 +278,14 @@ tbody tr:hover { background: var(--panel-2); }
 .place small { font-size: 12px; }
 [hidden] { display: none !important; }
 .lost { display: block; color: var(--warn); font-size: 11px; }
-.perishable { font-size: 11px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+.good-label { font-size: 11px; font-weight: 400; border: 1px solid; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.good-label.perishable { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.good-label.contraband { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 .icon { display: inline-block; flex: none; border-radius: 6px; background: #000; border: 1px solid var(--line); object-fit: cover; }
 .icon.small { width: 32px; height: 32px; }
 .icon.large { width: 64px; height: 64px; border-radius: 10px; }
 .icon.none { background: var(--panel-2); }
 .commodity { display: inline-flex; align-items: center; gap: 10px; }
-.commodity .perishable { margin-left: 0; }
 
 /* Planet and station icons: round tiles in tables, bare glyphs inline. */
 :root { --place-icon-bg: var(--panel-2); --planet: #6fd3a8; --station: #a9b8ff; }
@@ -302,13 +299,13 @@ tbody tr:hover { background: var(--panel-2); }
 .place-icon.inline svg { width: 16px; height: 16px; }
 .place-cell { display: inline-flex; align-items: center; gap: 10px; }
 .place-inline { white-space: nowrap; }
-.steps .place-icon.inline { --place-icon-bg: var(--panel-2); }
+.route-legs .place-icon.inline { --place-icon-bg: var(--panel-2); }
 .base-name { display: inline-flex; align-items: center; }
 
 /* Picked trade */
 #routes tbody tr { cursor: pointer; }
 #routes tbody tr.selected { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-.picked { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--muted); }
+.picked { margin: 0; font-size: 12px; color: var(--muted); }
 .link { background: none; border: 0; padding: 0; margin-left: 8px; color: var(--accent); cursor: pointer; font-size: 12px; }
 
 /* Trip maps: one drawn system per stop, in flying order, top to bottom. */
@@ -392,3 +389,71 @@ html:has(.nav-mode[open]) { overflow: hidden; }
 .nav-tiles .map-card { min-width: 0; }
 .nav-tiles figcaption { height: 36px; }
 .nav-mode > .map-button { right: 20px; bottom: 20px; }
+
+/* A route's legs, one row each: tick or number, then a button that opens the leg's maps. */
+.route-legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.leg-row { display: flex; align-items: center; gap: 10px; }
+.leg-number, .leg-done { flex: none; width: 18px; margin: 0; }
+.leg-number { height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-dim); font-size: 11px; font-weight: 600; }
+.leg-done { height: 18px; cursor: pointer; }
+.leg-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; cursor: pointer;
+  background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid var(--line); border-radius: 6px;
+}
+.leg-open:hover { border-color: var(--muted); }
+.leg-open[aria-current] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.leg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.4; }
+.leg-way { font-weight: 600; }
+.leg-arrow { color: var(--muted); font-weight: 400; }
+.leg-part { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--leg-empty); }
+.leg-figures { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.leg-profit { color: var(--good); font-weight: 600; }
+.leg-to { white-space: nowrap; }
+.leg-row.done .leg-open { opacity: .55; }
+.icon.empty-hold { display: inline-grid; place-items: center; background: none; border-style: dashed; color: var(--muted); }
+.route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.route-actions .hint { margin: 0; }
+.main-button, .plain-button { height: 34px; padding: 0 14px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.main-button { background: var(--accent); border: 1px solid var(--accent); color: #06222c; font-weight: 600; }
+.main-button:hover { filter: brightness(1.1); }
+.plain-button { background: var(--panel-2); border: 1px solid var(--line); }
+.plain-button:hover { border-color: var(--muted); }
+#flight:empty { display: none; }
+#flight .route-card { border-color: var(--good); }
+.flight-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+
+/* Plan controls and lists */
+.short-number[type="number"] { width: 64px; padding: 4px 8px; }
+#destination { min-width: 220px; }
+.plans-searching #routes, .plans-searching #best { opacity: .55; }
+.loop-stops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.via { color: var(--muted); }
+.cargo-icons { display: inline-flex; gap: 6px; }
+.cargo-icons .icon { vertical-align: top; }
+.similar-toggle { margin-left: 0; text-align: left; }
+.phone-only { display: none; }
+.similar-loop td:nth-child(2) { padding-left: 28px; }
+.more { display: block; font-weight: 400; }
+.ways + .ways { margin-top: 18px; }
+.ways h3 { margin: 0 0 8px; font-size: 14px; }
+#routes .hint { margin-top: 8px; }
+
+#goods-list .access-where { white-space: normal; }
+
+/* Flown routes */
+.history-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.history-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.history-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.history-way { font-weight: 600; }
+@media (max-width: 700px) {
+  .results-controls { justify-content: flex-start; }
+  .best.route-card { padding: 14px 12px; }
+  /* The figures go under the text: there's no room beside it. */
+  .leg-open { padding: 8px 10px; gap: 4px 10px; flex-wrap: wrap; }
+  .leg-text { flex: 1 1 calc(100% - 42px); }
+  .leg-figures { width: 100%; padding-left: 42px; flex-direction: row; align-items: baseline; gap: 10px; }
+  .leg-profit:empty { display: none; }
+  .phone-hidden { display: none; }
+  .phone-only { display: block; }
+  .travel.hassle-settings .travel-pop { right: auto; left: 0; }
+}

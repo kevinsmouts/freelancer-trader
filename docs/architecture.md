@@ -57,6 +57,7 @@ From the HD Edition v0.8 install: 53 systems, 161 trading bases, 44 factions, 38
 - **Bases**: a base counts only if its system has an object the player can dock at, meaning an archetype with a `berth` or `ring` docking point. This drops 17 asteroid miners and story bases whose absurd prices (water bought at 10×) would top every ranking. The owner is that object's `reputation`.
 - **Decay**: a perishable good loses one unit every `hit_pts / decay_per_second` seconds, whatever the stack size. In vanilla: Alien Organisms and Luxury Food every 100 s, MOX every 200 s.
 - **Ships**: bases sell packages, and package → hull → ship goes through `goods.ini`. The hold is `hold_size` in `shiparch.ini`.
+- **Contraband**: the goods that `lawful` factions list under `scan_for_cargo` in `missions/faction_prop.ini`, stored per good as `scannedBy`. Unlawful factions list goods too, but to rob them. Data extracted before this rule has no `scannedBy`; the app then says contraband isn't known rather than calling everything legal.
 - **Commodity icons**: the TGA inside each good's `item_icon` file.
 - **Emblems**: the game draws only the four nations' flags and the Blood Dragons' emblem, in `newsvendor.txm`. Police and military get their nation's flag. A scan of every texture name in the install found no other logos.
 
@@ -77,32 +78,52 @@ The map becomes a graph whose points are docks, lane rings, gates and holes. You
 
 These are the defaults of FLCompanion, an older route tool, and have not been timed in the game.
 
-## Ranking (`app/src/routes.ts`)
+**Hassle** ([`flights.ts`](../app/src/flights.ts)) is added on top: 15 s per jump and 30 s per docking by default, both adjustable. It stands for the chores around each flight and counts in every time the app shows, in profit per minute and in detours. Decay counts flying time only. A plain multiplier was considered and rejected: it slows every route by the same share, so it can't change their order.
 
-`findRoutes(universe, query)` is a pure function. For every good sold at an open base, and every other open base that buys it for more:
+## Planning
+
+Three kinds of plan, all pure functions over the same inputs (`PlayerQuery`: base, open bases, hold, credits, goods to avoid, hassle). Each ends up as a `Route` ([`route.ts`](../app/src/route.ts)): legs in order, each with its cargo or empty, holding ids only so that it can cross to a worker and be saved.
+
+**Cargo of a leg** ([`cargo.ts`](../app/src/cargo.ts)): one good per leg, sold at the next stop.
 
 1. Units = the smaller of what fits in the hold and what the credits cover.
-2. Units lost = what decays during the flight from buying to selling.
-3. Profit = units left × sell price − units bought × buy price. Trades that don't profit are dropped.
-4. Sort by profit per trip, the shorter trip first on a tie, or by profit per minute if the player prefers. Minutes include the flight to the buy base.
+2. Units lost = what decays during the flight.
+3. Profit = units left × sell price − units bought × buy price. A leg where nothing profits is flown empty.
 
-Each route is a single buy and a single sale. Chains of trades are not searched.
+On routes of several legs, what one sale brings pays for the next load.
+
+**Single trades** ([`trades.ts`](../app/src/trades.ts)): every good sold at an open base, against every other open base that buys it for more. Sorted by profit per trip, the shorter trip first on a tie, or by profit per minute. Minutes include the flight to the buy base.
+
+**Loops** ([`loops.ts`](../app/src/loops.ts)): every loop of two or three open bases, by profit per minute of its first lap.
+
+- The approach is shown but not counted, since it is flown once.
+- With limited credits the starting stop matters. A loop counts once, from the stop where the first lap earns most, or the closest one on a tie. "Must include my base" starts it there.
+- A loop of three is dropped when one of the pairs inside it earns more per minute.
+- Loops through the same systems in the same order are folded under the best of them.
+
+Because each load depends on the credits left by the one before, loops can't be solved leg by leg; all of them are tried. Most are skipped early, when even unlimited credits wouldn't beat a pair inside them. With all 161 bases open the search takes 0.1 to 0.6 s, longest when credits are short, so it runs in a worker (`loops-worker.ts`, `loop-search.ts`) that answers only the latest question. A test compares the result with trying every loop.
+
+**Go to** ([`go-to.ts`](../app/src/go-to.ts)): the way to a destination directly, and with one and two stops added. Each is the most profitable whose detour stays within the player's limit; one with more stops is shown only if it earns more. The way back is planned the same way, with its own limit and the credits earned on the way there. The destination counts as open whatever the access page says.
 
 ## The app (`app/src/`)
 
-`main.ts` loads the data, holds the state and wires the pages together. A change to a setting saves it, recomputes the routes and redraws the results as HTML strings. Ranking all 38,000 or so profitable trades, with every base open, takes about 20 ms, so nothing is cached.
+`main.ts` loads the data, holds the state and wires the pages together. A change to a setting saves it, works the plans out again and redraws them as HTML strings.
 
 Pages are chosen by the address, so the browser's back button works:
 
 | Address | Page | Module |
 |---|---|---|
-| (none) | Trades: maps of the picked trip on the left, best trade and list on the right | `main.ts` |
+| (none) | Plans: maps of the picked leg on the left; the route being flown, the best plan and the list on the right | `planner-page.ts` |
 | `#bases` | Which factions and systems are open to the player | `access-page.ts` |
+| `#goods` | Which goods the player will carry, with contraband and perishables labelled | `goods-page.ts` |
+| `#history` | The routes the player chose to fly | `history-page.ts` |
 | `#maps`, `#maps/li01` | Every system's map, with search | `maps-page.ts` |
 
 | Module | Role |
 |---|---|
 | `state.ts` | The player's choices, saved in localStorage per data source, including migration of older saves |
+| `logbook.ts` | The flown routes and the legs done, saved under their own localStorage key |
+| `route-card.ts`, `leg-maps.ts` | A route as figures and leg rows; the maps of one leg |
 | `picker.ts` | The searchable grouped list behind the base and ship fields |
 | `search.ts` | Matching that ignores accents and word order, and the closest place to a query |
 | `system-map.ts` | Draws a system as SVG, with a trip and pins on it; also the thumbnails |
@@ -113,12 +134,19 @@ Pages are chosen by the address, so the browser's back button works:
 
 **Access** is two independent lists: factions (does their reputation let you dock?) and systems (can you get there?). A base is open when both its faction and its system are ticked, or when you are docked at it.
 
+**Flown routes**: "Fly this" keeps a copy of the route as it was, so later changes to credits or base don't alter it. One is on screen at a time; starting another sets it aside in the history. A loop stays open after its last leg, and "Fly another lap" loads it afresh for the credits in the top bar.
+
 ## Decisions
 
 | Decision | Reason |
 |---|---|
 | Read the player's own install | No licensed vanilla dataset exists, and game data isn't ours to publish |
 | Rank by profit per trip | The player's choice. It is also the firmer figure, since flight times are modelled |
+| Rank loops by profit per minute | They are repeated, and per lap the longest loop nearly always wins |
+| At most three stops in a loop | The player's choice. More stops rarely pay per minute, and are tiring to fly |
+| One good per leg, sold at the next stop | Mixed loads make the search much larger and the instructions harder to follow. It misses some plans when credits don't fill the hold |
+| Plans can't be edited stop by stop | The player's choice: the app proposes, the player picks. To be revisited if it feels too rigid |
+| A ranked list and a row of legs, not a tree of options | Each stop has dozens of onward trades |
 | Faction × system access, not a list of bases | Reputation and story progress change separately; ticking bases one by one mixed them up |
 | No UI framework | Three pages over one pure function; a framework would cost more than it gives |
 | Maps drawn from game data, not wiki screenshots | The screenshots vary in quality and aren't ours to ship. Their links stay in [wiki-system-maps.md](wiki-system-maps.md), unused |
@@ -150,13 +178,14 @@ A **bridge** runs on the game computer, single player only, and serves the app o
 
 ## Tests
 
-`pnpm test` runs Vitest over the logic: ranking, travel, saved settings, search, map labels, tile layout and the extractor. The extractor runs against `scripts/fixtures/mini-install/`, a tiny invented install. The interface has no automated tests and is checked by hand in the browser.
+`pnpm test` runs Vitest over the logic: trades, loops, ways to a destination, the logbook, travel, saved settings, search, map labels, tile layout and the extractor. The extractor runs against `scripts/fixtures/mini-install/`, a tiny invented install. The interface has no automated tests and is checked by hand in the browser.
 
 Prices were checked against darkstat's published vanilla figures for three trades, and all three match: Engine Components at 825 and 1,050, Alien Organisms at 2,000.
 
 ## Known limits
 
 - Flight times and decay are models, not measured in the game.
+- Hassle counts the fewest jumps between two systems, which can differ from the jumps on the fastest path.
 - Paths ignore nebulae and asteroid fields that slow you down, obstacles, hostile space, and whether you have discovered a jump hole.
 - Paths may cross systems the player has unticked. Access only decides where you trade.
 - Only text INI files are read. An original-disc install uses the binary BINI format, which stops the extractor with a clear error.

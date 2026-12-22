@@ -11,6 +11,7 @@ export interface Universe {
   systems: StarSystem[];
   /** Jump gates and jump holes, as undirected pairs of system ids. */
   connections: [string, string][];
+  /** Factions that own a base or scan for contraband. */
   factions: Faction[];
   commodities: Commodity[];
   bases: Base[];
@@ -107,6 +108,8 @@ export interface Commodity {
    * In the game files that's `hit_pts / decay_per_second`. Missing for goods that keep.
    */
   decaySeconds?: number;
+  /** Lawful factions that scan ships for this good, by id. Empty when none does; missing when the data doesn't say. */
+  scannedBy?: string[];
   /** Picture of the good, as a path relative to this data file. Missing when the game has none we can read. */
   icon?: string;
 }

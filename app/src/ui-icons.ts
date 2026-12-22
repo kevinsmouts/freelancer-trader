@@ -17,6 +17,10 @@ export const NAV_ICONS = {
   expand: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>`),
   shrink: svg(`<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>`),
   chevron: svg(`<path d="M7 10l5 5 5-5"/>`),
+  /** Clock with an arrow running back. */
+  history: svg(`<path d="M4 5v4.5h4.5"/><path d="M4.6 9.3A8.5 8.5 0 1 1 3.6 13"/><path d="M12 7.5V12l3.2 2"/>`),
+  /** Flag on a pole. */
+  flag: svg(`<path d="M6 21V4"/><path d="M6 4.5c4-2.4 7 2.4 12 0v8.5c-5 2.4-8-2.4-12 0"/>`),
   /** Coin. */
   credits: svg(`<circle cx="12" cy="12" r="9.2"/><path d="M15 9.2a4.2 4.2 0 1 0 0 5.6M12 5.8v2M12 16.2v2"/>`),
 };

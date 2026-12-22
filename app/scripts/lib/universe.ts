@@ -230,8 +230,28 @@ export function extractUniverse(files: InstallFiles, source: string): Extraction
   const universeBaseIds = new Set(sectionsNamed(universeIni, "base").map((b) => lower(get(b, "nickname"))));
   for (const id of marketBases) if (!universeBaseIds.has(id)) warn(`Market lists ${id}, which universe.ini doesn't have.`);
 
-  // Factions: names from initialworld.ini, only those that own a base.
+  // Contraband: the goods lawful factions scan ships for. Pirates list goods too, but to rob them.
+  const factionProps = files.readIni("DATA/missions/faction_prop.ini");
+  const scanners = new Map<string, Set<string>>();
+  if (!factionProps) warn("DATA/missions/faction_prop.ini is missing, so contraband isn't known.");
+  for (const f of sectionsNamed(factionProps ?? [], "factionprops")) {
+    if (lower(get(f, "legality")) !== "lawful") continue;
+    if (getNumber(f, "scan_chance") === 0) continue;
+    for (const v of getAll(f, "scan_for_cargo")) {
+      const good = lower(v[0]);
+      if (!scanners.has(good)) scanners.set(good, new Set());
+      scanners.get(good)!.add(lower(get(f, "affiliation")));
+    }
+  }
+
+  // Factions: names from initialworld.ini, only those that own a base or scan for contraband.
   const usedFactions = new Set(bases.map((b) => b.faction));
+  if (factionProps) {
+    for (const c of commodities.values()) {
+      c.scannedBy = [...(scanners.get(c.id) ?? [])].sort();
+      for (const f of c.scannedBy) usedFactions.add(f);
+    }
+  }
   const factions: Faction[] = [];
   for (const g of sectionsNamed(files.readIni("DATA/initialworld.ini") ?? [], "group")) {
     const id = lower(get(g, "nickname"));

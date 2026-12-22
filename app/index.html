@@ -42,6 +42,8 @@
         </div>
         <nav class="page-links" aria-label="Pages">
           <a class="nav-button" id="open-bases" href="#bases"><strong id="open-count"></strong><span>bases <span class="wide-only">open</span></span></a>
+          <a class="nav-button" id="open-goods" href="#goods"><strong id="goods-count"></strong><span>goods</span></a>
+          <a class="nav-button square" id="open-history" href="#history" aria-label="Flown routes" data-tip="Flown routes"><span class="nav-icon" data-icon="history"></span></a>
           <a class="nav-button square" id="open-maps" href="#maps" aria-label="System maps" data-tip="System maps"><span class="nav-icon" data-icon="map"></span></a>
         </nav>
       </div>
@@ -51,20 +53,62 @@
         <div class="trip-scroll" id="trip-scroll"></div>
       </aside>
       <section class="results">
+        <div id="flight"></div>
         <div class="results-head">
-          <h2>Best trades</h2>
+          <div class="segmented tabs" role="group" aria-label="Kind of plan">
+            <button type="button" data-mode="trades">Single trades</button>
+            <button type="button" data-mode="loops">Loops</button>
+            <button type="button" data-mode="go-to">Go to</button>
+          </div>
           <div class="results-controls">
-            <label class="toggle">
+            <label class="toggle" data-for-mode="trades">
               <span>Rank by</span>
               <select id="rank-by">
                 <option value="profit">Profit per trip</option>
                 <option value="profitPerMinute">Profit per minute</option>
               </select>
             </label>
-            <label class="toggle">
+            <label class="toggle" data-for-mode="trades">
               <input id="buy-here" type="checkbox" />
               <span>Only buy where I'm docked</span>
             </label>
+            <label class="toggle" data-for-mode="loops">
+              <span>Stops</span>
+              <select id="max-stops">
+                <option value="3">Up to 3</option>
+                <option value="2">Only 2</option>
+              </select>
+            </label>
+            <label class="toggle" data-for-mode="loops">
+              <input id="through-here" type="checkbox" />
+              <span>Must include my base</span>
+            </label>
+            <div id="destination" data-for-mode="go-to"></div>
+            <label class="toggle" data-for-mode="go-to">
+              <span>Up to</span>
+              <input id="max-detour" class="short-number" type="number" min="0" step="1" inputmode="numeric" />
+              <span>extra min</span>
+            </label>
+            <label class="toggle" data-for-mode="go-to">
+              <input id="and-back" type="checkbox" />
+              <span>And back</span>
+            </label>
+            <details class="travel hassle-settings">
+              <summary>Hassle factor</summary>
+              <div class="travel-pop">
+                <p class="hint">Time added for the chores between flights. It counts in every time and per-minute figure, so busy routes rank lower.</p>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Seconds per jump</span>
+                    <input id="hassle-jump" type="number" min="0" step="5" inputmode="numeric" />
+                  </label>
+                  <label class="field">
+                    <span>Seconds per stop</span>
+                    <input id="hassle-stop" type="number" min="0" step="5" inputmode="numeric" />
+                  </label>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
         <div id="best"></div>
@@ -74,7 +118,7 @@
     <main class="page" id="access-page" hidden>
       <div class="access-head">
         <div>
-          <a class="back" href="#">← Back to trades</a>
+          <a class="back" href="#">← Back to plans</a>
           <h2>Where you can trade</h2>
           <p class="hint">A base is open when its faction lets you dock <em>and</em> you can reach its system.</p>
         </div>
@@ -93,9 +137,39 @@
       </div>
       <div id="base-list" class="access-list"></div>
     </main>
+    <main class="page" id="goods-page" hidden>
+      <div class="access-head">
+        <div>
+          <a class="back" href="#">← Back to plans</a>
+          <h2>Goods you'll carry</h2>
+          <p class="hint">Plans leave out the goods you untick.</p>
+          <p class="hint" id="goods-unknown" hidden>Your game data was extracted before the app read contraband. Run <code>pnpm extract</code> again to see which goods the police scan for.</p>
+        </div>
+        <div class="picker-tools">
+          <input id="goods-search" type="search" placeholder="Filter" aria-label="Filter goods" />
+          <div class="quick">
+            <button type="button" id="carry-all" title="Tick everything shown">All</button>
+            <button type="button" id="carry-none" title="Untick everything shown">None</button>
+            <button type="button" id="skip-contraband">Skip contraband</button>
+          </div>
+        </div>
+      </div>
+      <div id="goods-list" class="access-list"></div>
+    </main>
+    <main class="page" id="history-page" hidden>
+      <div class="access-head">
+        <div>
+          <a class="back" href="#">← Back to plans</a>
+          <h2>Flown routes</h2>
+          <p class="hint">Every route you chose to fly, newest first.</p>
+        </div>
+        <button type="button" class="plain-button" id="clear-finished">Clear finished</button>
+      </div>
+      <div id="history-list" class="access-list"></div>
+    </main>
     <main class="page maps" id="maps-page" hidden>
       <div class="maps-search">
-        <a class="back" href="#">← Back to trades</a>
+        <a class="back" href="#">← Back to plans</a>
         <input id="map-search" type="search" placeholder="Search a base or system" aria-label="Search a base or system" autocomplete="off" spellcheck="false" />
       </div>
       <div id="map-list" class="map-list"></div>

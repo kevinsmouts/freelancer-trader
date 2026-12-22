@@ -70,4 +70,11 @@ describe("loadSettings", () => {
     expect(s.systems).toEqual(["ca"]);
     expect("accessible" in s).toBe(false);
   });
+
+  it("fills in the planning choices older saves lack, and drops a destination or good that is gone", () => {
+    store.set("freelancer-trader:v1:test", JSON.stringify({ hold: 80, destination: "gone", avoid: ["gone"], hassle: { secondsPerJump: 5 } }));
+    expect(loadSettings(universe)).toMatchObject({
+      hold: 80, destination: "", avoid: [], mode: "trades", maxStops: 3, hassle: { secondsPerJump: 5, secondsPerStop: 30 },
+    });
+  });
 });
