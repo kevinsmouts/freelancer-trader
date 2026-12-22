@@ -221,6 +221,7 @@ function Get-SaveSummary([string]$path) {
 # single player. What the screen shows is a copy of it.
 $Field = @{ Ship = 0x264; Credits = 0x31C; System = 0x3E0; Base = 0x3EC; LastBase = 0x3F0 }
 $script:record = 0
+$script:inServer = $false
 
 function Get-SavedShip {
     $newest = Get-Saves | Where-Object { $_.Name -ne "Restart.fl" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -233,6 +234,7 @@ function Get-SavedShip {
 
 function Find-Record {
     $script:record = 0
+    $script:inServer = $false
     $ship = Get-SavedShip
     if ($null -eq $ship) { Log "RECORD: no save tells me which ship you fly."; return }
     $shown = Read-Int $Address.Credits
@@ -253,6 +255,7 @@ function Find-Record {
     # A fixed place in a program file that points at the record lets the bridge find it without a search.
     foreach ($at in [GameMemory]::Find($script:process, $pointer, 200)) {
         $owner = [GameMemory]::Owner($script:process, $at)
+        if ($owner -eq "Server.dll") { $script:inServer = $true }
         if ($owner -ne "heap") { Log ("  pointed at by {0}+0x{1:X}" -f $owner, [GameMemory]::OffsetInOwner($script:process, $at)) }
     }
 }
@@ -283,9 +286,7 @@ function Compare-Credits {
 }
 
 function Change-Credits([int]$change) {
-    if (-not (Read-Int $Address.LoggedIn) -or -not (Read-Int $Address.SinglePlayer)) {
-        Log "WRITE REFUSED: memory doesn't say that a single-player game is loaded."; return
-    }
+    if (-not (Read-Int $Address.LoggedIn)) { Log "WRITE REFUSED: no game is loaded."; return }
     if (Read-Int $Address.InSpace) { Log "WRITE REFUSED: dock at a base first."; return }
     $shown = Ask-Credits
     if ($null -eq $shown) { return }
@@ -300,6 +301,9 @@ function Change-Credits([int]$change) {
     # Search again each time: the game may have moved the record.
     Find-Record
     if ($script:record -eq 0) { Log "WRITE REFUSED: the player record wasn't found."; return }
+    # The "Single player" address can read 0 in a single-player game, so it isn't used here. In single
+    # player the server part runs inside the game and holds the record; online it runs elsewhere.
+    if (-not $script:inServer) { Log "WRITE REFUSED: Server.dll doesn't point at the record, so this may not be single player."; return }
     if ((Read-Int $Address.Credits) -ne $shown -or (Read-Field "Credits") -ne $shown) {
         Log "WRITE REFUSED: the game, the screen copy and the record don't agree on your credits."; return
     }

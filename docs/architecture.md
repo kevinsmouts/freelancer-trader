@@ -168,7 +168,12 @@ A first test on the player's PC, on 22 December 2026, found:
 - **That credits address is only the screen's copy.** With 702 real credits and 4,702 written there, the game allowed a purchase, then set the balance to 0. The shop checks the copy, but the payment comes out of the real balance and stops at zero.
 - **The docked flag also changes when the player hasn't landed**, so it can't be used alone.
 
-The real balance should be in the server library's player record, which [FLHook's headers](https://github.com/DiscoveryGC/FLHook/blob/master/Source/FLHookPluginSDK/headers/FLCoreServer.h) describe: credits at `0x31C`, system at `0x3E0`, base at `0x3EC`, last base at `0x3F0`. One place in memory behaved that way in the test. **Not yet confirmed**: a second test checks it, and whether writing there holds.
+The real values are in the server library's player record, which [FLHook's headers](https://github.com/DiscoveryGC/FLHook/blob/master/Source/FLHookPluginSDK/headers/FLCoreServer.h) describe: ship at `0x264`, credits at `0x31C`, system at `0x3E0`, base at `0x3EC`, last base at `0x3F0`. The second test, still under way, has found so far:
+
+- **The record is there and readable.** While docked, its credits, system and base matched the screen and the newest save, and its credits followed a purchase. `Server.dll+0xB0260` pointed at it, seen in one session.
+- **The "single player" address (`0x67334C`) can't be trusted.** It read 1 in two sessions and 0 in a third, all single player. The test instead requires `Server.dll` inside the game to point at the record, on the reasoning that online the server runs elsewhere. That hasn't been tried in multiplayer.
+
+**Not yet confirmed**: whether writing to the record holds, and what base and last base read in flight and after landing elsewhere.
 
 - **First version** fills in credits and current base. Ship, cargo, reputation and systems follow.
 - **Current base** is the last base docked at, even in flight.
