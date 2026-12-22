@@ -6,7 +6,7 @@ v0.1 is unpackaged: it runs from the source folder with `pnpm dev`. [Towards v1]
 
 ## Overview
 
-Two programs share one data format. The **extractor** runs once and turns a Freelancer install into a JSON file. The **app** runs in the browser and needs nothing but that file. There is no server and no database.
+Two programs share one data format. The **extractor** runs once and turns a Freelancer install into a JSON file. The **app** runs in the browser and needs nothing but that file. There is no database. An optional third program, the [**bridge**](#the-bridge-appbridge), runs beside the game, serves the app and tells it the player's credits and current base.
 
 ```
 Freelancer install                 app/public/data/                  browser
@@ -140,7 +140,7 @@ Pages are chosen by the address, so the browser's back button works:
 
 | Decision | Reason |
 |---|---|
-| Read the player's own install | No licensed vanilla dataset exists, and game data isn't ours to publish |
+| Read the player's own install | No licensed vanilla dataset exists, and it works for mods too. The result may be kept in the repo: the owner's decision of 22 December 2026, on the understanding that the game's owner no longer pursues it |
 | Rank by profit per trip | The player's choice. It is also the firmer figure, since flight times are modelled |
 | Rank loops by profit per minute | They are repeated, and per lap the longest loop nearly always wins |
 | At most three stops in a loop | The player's choice. More stops rarely pay per minute, and are tiring to fly |
@@ -154,41 +154,62 @@ Pages are chosen by the address, so the browser's back button works:
 | Own list for the base and ship fields | The browser's drop-down covered the screen and couldn't be searched |
 | "Sample data" tag | Invented prices must never pass for real ones |
 
-## Planned: linking to the running game
+## The bridge (`app/bridge/`)
 
-Agreed on 22 December 2026, **not built**. The terms are defined in [CONTEXT.md](../CONTEXT.md). A test on the player's Windows PC comes first ([`tools/windows-test/`](../tools/windows-test/game-test.ps1)), then live values, then loans.
+Runs on the game computer beside a single-player game, and serves the app over the home network on port 4710. It only reads. For now it is for one player, not for distribution. The terms are defined in [CONTEXT.md](../CONTEXT.md).
 
-A **bridge** runs on the game computer, single player only, and serves the app over the home network. It refuses to run on a game version it doesn't recognise. For now it is for one player, not for distribution.
+**Tested only against a made-up game so far**, not yet on Windows with the real one.
 
-A first test on the player's PC, on 22 December 2026, found:
+| Module | Role |
+|---|---|
+| `main.ts` | Starts it, looks at the game twice a second, prints what it sees |
+| `watcher.ts` | Follows the game from closed to live and reads the player's record; all addresses are here |
+| `windows.ts` | Finds the game and reads its memory through Windows, using koffi. The only file that needs Windows |
+| `server.ts` | Serves the built app, and `/api/live`: a stream with the current state, then each change |
+| `simulated-game.ts` | A made-up game for tests and for work without the game |
 
-- **Reading credits works.** The [address flair uses](https://github.com/biqqles/flair/blob/master/flair/hook/process/__init__.py) matched the screen in every check and followed every trade. `Freelancer.exe` reports version 1.0.1223.11 and the DLLs 1.0.1254.11, so recognise the game by the file's SHA-256 (`10CD298D…F9EF6`), not by its version.
-- **Autosaves happen on take-off, not on landing.** Both departures wrote `AutoSave.fl` 6 to 9 seconds before the ship was in space; neither landing wrote anything. Story missions also save. A save therefore can't tell the app where the player has just landed.
-- **Saves are plain text**, with credits, system, base, ship, cargo, reputation and visited objects. Items are ids: a hash of the lower-cased nickname, checked against the Rhino, the visited systems and the nanobots in the test saves.
-- **That credits address is only the screen's copy.** With 702 real credits and 4,702 written there, the game allowed a purchase, then set the balance to 0. The shop checks the copy, but the payment comes out of the real balance and stops at zero.
-- **The docked flag also changes when the player hasn't landed**, so it can't be used alone.
+In the app, `live.ts` decides what the game may fill in, and `live-link.ts` shows it. [`live-state.ts`](../app/src/live-state.ts) is the contract between the two programs.
 
-The real values are in the server library's player record, which [FLHook's headers](https://github.com/DiscoveryGC/FLHook/blob/master/Source/FLHookPluginSDK/headers/FLCoreServer.h) describe: ship at `0x264`, credits at `0x31C`, system at `0x3E0`, base at `0x3EC`, last base at `0x3F0`. The second test, still under way, has found so far:
+- **What it reads**: `Players`, which `Server.dll` exports at `0xB0260`, starts with a pointer to the player's record. In it are the ship at `0x264`, credits at `0x31C`, system at `0x3E0`, base at `0x3EC` and last base at `0x3F0`, as in [FLHook's headers](https://github.com/DiscoveryGC/FLHook/blob/master/Source/FLHookPluginSDK/headers/FLCoreServer.h). The place is fixed by the file, so nothing has to be searched for.
+- **Known versions only**: it goes by the SHA-256 of `Freelancer.exe` and `Server.dll`, not by version numbers. The HD Edition's exe reports 1.0.1223.11, the number of the unpatched game.
+- **Online it stays idle**, because the server library that holds the record then runs elsewhere. Reasoned, not tried.
+- **When a game loads**, the record's credits must match the screen's before it is trusted.
+- **Bases are numbers**, a hash of the nickname that `game-id.ts` computes.
+- **Current base** is the last base docked at, even in flight. At a base the data doesn't have, such as a story base, the app keeps the base it had, no longer marked live.
+- **Live values win.** Typing over one pins it until "Go live". When the game or the bridge stops, the last values stay, marked as last known.
+- **Landing at the end of the next leg ticks it off**, with an undo. Landing elsewhere changes nothing, nor does loading another save. It also works for a landing while the page was closed.
+- **Settings and flown routes stay in each browser**, so each screen has its own.
+- **Other websites can't read it**: it sends no CORS headers. During development, Vite passes `/api` on to the bridge.
 
-- **The record is there and readable.** While docked, its credits, system and base matched the screen and the newest save, and its credits followed a purchase. `Server.dll+0xB0260` pointed at it, seen in one session.
-- **The "single player" address (`0x67334C`) can't be trusted.** It read 1 in two sessions and 0 in a third, all single player. The test instead requires `Server.dll` inside the game to point at the record, on the reasoning that online the server runs elsewhere. That hasn't been tried in multiplayer.
+### What the tests in the game showed
 
-**Not yet confirmed**: whether writing to the record holds, and what base and last base read in flight and after landing elsewhere.
+On the player's PC, on 22 December 2026, with [`tools/windows-test/`](../tools/windows-test/game-test.ps1):
 
-- **First version** fills in credits and current base. Ship, cargo, reputation and systems follow.
-- **Current base** is the last base docked at, even in flight.
-- **Live values win**, marked as live. Typing pins a field until the player goes back to live. When the game closes, the last values stay, marked stale.
+- **Autosaves happen on take-off, not on landing**, and at story missions. A save therefore can't tell the app where the player has just landed.
+- **Saves are plain text**, with credits, system, base, ship, cargo, reputation and visited objects.
+- **The credits address in `Freelancer.exe` (`0x673364`) is the screen's copy.** With 702 real credits and 4,702 written there, the game allowed a purchase, then set the balance to 0.
+- **Writing credits works when the record and that copy are written together.** The changes held through purchases and are in the game's own saves.
+- **Base in the record says where the player is docked.** It went to 0 at take-off, and to the new base about 5 seconds after landing. The screen's docked flag (`0x673560`) also changes when nobody has landed.
+- **The "single player" flag (`0x67334C`) can't be trusted**: it read 1 in the first test and 0 in the second, all single player.
+
+## Planned: loans
+
+Agreed on 22 December 2026, **not built**. Cargo has to be found in memory first, to tell a sale of the financed goods from any other income.
+
+- **The bridge owns the loan**: it keeps the records in its own folder, checks the limits and repays by itself, because the app's page may be closed when the player sells.
+- **Borrowing and repaying need a code** shown in the bridge's window, entered once per device. Reading needs none. The bridge offers "borrow" and "repay", never "set credits".
 
 **Loans** let the player fill the hold when short of credits:
 
-- Only the shortfall for the chosen trade, one at a time, taken with a click while docked at the buy base, and capped relative to the player's own credits (5× to start with).
+- Only the shortfall for one leg, one at a time. The first sale repays it and the rest pays for the next load; if that falls short, the player can borrow again. It is taken with a click while docked at the buy base, and capped relative to the player's own credits (5× to start with).
 - Interest is a flat 10% of the amount borrowed, adjustable. The app borrows only when that raises the profit, and shows profit after interest.
+- A "Count a loan" switch, off by default, ranks plans by profit after interest and shows the amount to borrow.
 - Any sale of the financed goods, at any base, repays the loan first. A shortfall stays owed without further interest and blocks new loans. The player can repay early.
 - A loan follows the save: reloading to before it cancels it, and reloading to a point where it was open restores it.
 
 ## Tests
 
-`pnpm test` runs Vitest over the logic: trades, loops, ways to a destination, the logbook, travel, saved settings, search, map labels, tile layout and the extractor. The extractor runs against `scripts/fixtures/mini-install/`, a tiny invented install. The interface has no automated tests and is checked by hand in the browser.
+`pnpm test` runs Vitest over the logic: trades, loops, ways to a destination, the logbook, travel, saved settings, search, map labels, tile layout, the bridge and the extractor. The bridge runs against a made-up game, so `windows.ts` is not covered. The extractor runs against `scripts/fixtures/mini-install/`, a tiny invented install. The interface has no automated tests and is checked by hand in the browser.
 
 Prices were checked against darkstat's published vanilla figures for three trades, and all three match: Engine Components at 825 and 1,050, Alien Organisms at 2,000.
 
@@ -199,6 +220,7 @@ Prices were checked against darkstat's published vanilla figures for three trade
 - Paths ignore nebulae and asteroid fields that slow you down, obstacles, hostile space, and whether you have discovered a jump hole.
 - Paths may cross systems the player has unticked. Access only decides where you trade.
 - Only text INI files are read. An original-disc install uses the binary BINI format, which stops the extractor with a clear error.
+- With live credits, the money spent on a load is gone from the plans until it is sold, since the bridge doesn't read cargo yet. The route being flown keeps its own figures.
 - Prices are treated as fixed. A mod with a changing economy would need another approach.
 
 ## Towards v1
@@ -206,7 +228,7 @@ Prices were checked against darkstat's published vanilla figures for three trade
 What packaging has to deal with. Nothing here is decided yet.
 
 - **Running it** needs Node, pnpm and a terminal, both for the app and for the extraction.
-- **A build contains the player's game data.** `pnpm build` copies all of `public/data/` into `dist/`, including `universe.json` and the icons. A version for other people must leave them out and let each player extract their own.
+- **A build contains game data.** `pnpm build` copies all of `public/data/` into `dist/`, including `universe.json` and the icons, which come from the HD Edition mod's install. Whether a version for other people ships them or lets each player extract their own is to be decided.
 - **Extraction** runs in Node because it reads a folder on disk. A packaged app needs a way to pick that folder.
 - **Settings** live in the browser, tied to the address the app is opened from. Another address or browser starts afresh.
 - **Original-disc installs** need BINI support.

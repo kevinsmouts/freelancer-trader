@@ -6,7 +6,7 @@ The core question every tool here answers: **given where I am and what I can rea
 
 ## Status
 
-**v0.1.0, unpackaged.** A web app ranks trades, loops and ways to a destination from real game data that a script extracts from the player's own install. It runs from source with `pnpm dev`. Packaging it as a v1 is still to be discussed.
+**v0.1.0, unpackaged.** A web app ranks trades, loops and ways to a destination from real game data that a script extracts from the player's own install. A bridge reads the player's credits and current base from the running game (new, not yet tried on the game computer). The app runs from source with `pnpm dev`, or through the bridge. Packaging it as a v1 is still to be discussed.
 
 ## Documentation
 
@@ -20,13 +20,16 @@ Run in `app/`, with pnpm, not npm:
 
 - `pnpm dev` starts the app (also the `app` entry in `.claude/launch.json`).
 - `pnpm test` and `pnpm build` (which also checks types) must pass before a change is done. Check interface changes in the browser too, at desktop and phone width: no test covers them.
+- `start-bridge.cmd`, in the root, is what the player double-clicks on the Windows PC: it builds the app and starts the bridge (`pnpm bridge`), which serves both on port 4710.
+- `pnpm bridge:simulate` runs the bridge anywhere with a made-up game, steered by typing `dock li01_01_base`, `credits 500`, `loaded false` or `running false`. Build first. `BRIDGE=http://<address>:4710 pnpm dev` links the development app to a bridge.
 - `pnpm extract "/path/to/Freelancer"` rebuilds the game data. Needed after changing the extractor, or when a mod changes the game.
 
 ## Rules
 
-- **Keep game data out of the repo and out of anything shared.** `universe.json` and `icons/` under `app/public/data/` come from the player's install and are ignored by git, but `pnpm build` copies them into `dist/`. Test fixtures and `sample.json` are invented; keep them so.
+- **Extracted game data may be in the repo**: `universe.json` and `icons/` under `app/public/data/`, by the owner's decision of 22 December 2026. Never commit the game's own files or the player's saves (`tools/windows-test/results/`). Test fixtures and `sample.json` are invented; keep them so.
 - **Stay out of darkstat's source code**: its licence bars processing by AI. Its published pages are fine to check numbers against. FLCompanion is for ideas only, not for copying. Librelancer (MIT) may be adapted.
 - **`Universe` in `app/src/types.ts` is the only link between extractor and app.** Anything new the app needs from the game goes through it.
+- **`LiveState` in `app/src/live-state.ts` is the only link between bridge and app.** Only `bridge/windows.ts` may need Windows, and nothing may write to the game until loans are built.
 - **Lower-case every game id**: the files mix case and the game ignores it.
 - **Give CSS classes specific names.** `style.css` is one global sheet, and generic names such as `badge` and `empty` have collided before.
 

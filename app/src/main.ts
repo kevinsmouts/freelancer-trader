@@ -4,6 +4,7 @@ import { goodsPage } from "./goods-page";
 import { historyPage } from "./history-page";
 import { escapeHtml } from "./html";
 import * as logbook from "./logbook";
+import { liveLink } from "./live-link";
 import { mapsPage } from "./maps-page";
 import { navigationMode } from "./navigation-mode";
 import { numberField } from "./number-field";
@@ -100,6 +101,7 @@ async function start() {
     accessible: () => accessible,
     log: () => log,
     onFullScreen: navigation.open,
+    creditsAreLive: () => live.mark("credits") === "live",
   });
   const changed = () => {
     save();
@@ -151,14 +153,15 @@ async function start() {
   window.addEventListener("hashchange", showPage);
 
   // Ship panel
-  picker($("here"), {
+  const herePicker = picker($("here"), {
     icon: NAV_ICONS.pad,
-    label: "Docked at",
+    label: "Current base",
     placeholder: "Search a base or system",
     groups: baseGroups,
     value: settings.here,
     onPick: (id) => {
       settings.here = id;
+      live.typed("here");
       changed();
       access.render();
       showPage();
@@ -210,9 +213,26 @@ async function start() {
       describeShip();
     }
   });
-  number("credits", settings.credits, (n) => (settings.credits = n));
+  const creditsInput = number("credits", settings.credits, (n) => {
+    settings.credits = n;
+    live.typed("credits");
+  });
   number("min-within", settings.travel.minutesWithinSystem, (n) => (settings.travel.minutesWithinSystem = n));
   number("min-jump", settings.travel.minutesPerJump, (n) => (settings.travel.minutesPerJump = n));
+
+  const live = liveLink({
+    settings,
+    bases: universe.bases,
+    save,
+    onChange() {
+      herePicker.set(settings.here);
+      if (Number(creditsInput.value) !== settings.credits) creditsInput.value = String(settings.credits);
+      changed();
+      access.render();
+    },
+    onLanding: (base) => planner.land(base),
+    tipHere: herePicker.tip,
+  });
 
   access.render();
   goods.render();

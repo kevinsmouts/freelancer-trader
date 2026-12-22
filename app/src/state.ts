@@ -1,4 +1,5 @@
 import { DEFAULT_HASSLE, DEFAULT_TRAVEL, type Hassle, type TravelModel } from "./flights";
+import type { LiveField, ValueSource } from "./live";
 import type { RankBy } from "./trades";
 import type { Universe } from "./types";
 
@@ -29,6 +30,10 @@ export interface Settings {
   destination: string;
   maxDetour: number;
   andBack: boolean;
+  /** Where the values the game can fill in come from. */
+  sources: Record<LiveField, ValueSource>;
+  /** The game last heard from and the base it was at, to notice a landing even across a reload of the page. */
+  lastSeen?: { loadedAt: number; base: number };
 }
 
 /** The three kinds of plan on the main page. */
@@ -74,6 +79,7 @@ export function defaultSettings(universe: Universe): Settings {
     destination: "",
     maxDetour: 10,
     andBack: false,
+    sources: { here: "typed", credits: "typed" },
   };
 }
 
@@ -115,6 +121,7 @@ export function loadSettings(universe: Universe): Settings {
     pickerTab: saved.pickerTab === "systems" || saved.pickerTab === "bases" ? saved.pickerTab : "factions",
     travel: { ...defaults.travel, ...saved.travel },
     hassle: { ...defaults.hassle, ...saved.hassle },
+    sources: { ...defaults.sources, ...saved.sources },
     avoid: ids(saved.avoid, universe.commodities) ?? defaults.avoid,
     mode: saved.mode === "loops" || saved.mode === "go-to" ? saved.mode : "trades",
     maxStops: saved.maxStops === 2 ? 2 : 3,

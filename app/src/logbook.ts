@@ -45,6 +45,13 @@ export const setDone = (log: Logbook, id: string, done: number, now: number): Lo
     return { ...e, done: next, finishedAt: finished ? now : undefined };
   });
 
+/** Ticks off the next leg of the route being flown when it ends at the base just landed at. */
+export function landAt(log: Logbook, base: string, now: number): Logbook {
+  const flight = currentFlight(log);
+  if (!flight || flight.finishedAt || flight.route.legs[flight.done]?.to !== base) return log;
+  return setDone(log, flight.id, flight.done + 1, now);
+}
+
 /** Another lap of a loop, with its cargo worked out afresh. */
 export const flyAgain = (log: Logbook, id: string, lap: Route): Logbook =>
   update(log, id, (e) => ({ ...e, route: lap, done: 0, laps: e.laps + 1, finishedAt: undefined }));

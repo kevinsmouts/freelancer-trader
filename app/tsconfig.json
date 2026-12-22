@@ -22,6 +22,8 @@
   },
   "include": [
     "src",
-    "scripts"
+    "scripts",
+    "bridge",
+    "vite.config.ts"
   ]
 }

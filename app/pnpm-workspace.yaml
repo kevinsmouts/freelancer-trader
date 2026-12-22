@@ -1,0 +1,3 @@
+# koffi ships ready-made binaries; its install script is only needed to compile it.
+allowBuilds:
+  koffi: false

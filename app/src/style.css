@@ -105,6 +105,20 @@ a { color: var(--accent); }
   font-size: 12px; padding: 3px 10px; border-radius: 999px;
   border: 1px solid var(--line); color: var(--muted);
 }
+.badge.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+/* Values from the running game (live-link.ts): a full dot is live, a ring is the last known value. */
+[data-live] { position: relative; }
+[data-live="live"]::before, [data-live="stale"]::before {
+  content: ""; position: absolute; right: -4px; top: -4px; z-index: 1; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid var(--good); background: var(--good); box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
+}
+[data-live="stale"]::before { border-color: var(--warn); background: var(--bg); }
+.back-to-live {
+  height: 36px; padding: 0 10px; cursor: pointer; white-space: nowrap;
+  background: none; border: 1px solid color-mix(in srgb, var(--good) 40%, transparent); border-radius: 6px; color: var(--good);
+}
+.back-to-live:hover { background: color-mix(in srgb, var(--good) 15%, transparent); }
+.landed-notice { margin: 0 0 12px; color: var(--good); }
 .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 
 .page { padding: 20px 24px; }

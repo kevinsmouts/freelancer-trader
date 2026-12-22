@@ -42,6 +42,17 @@ describe("logbook", () => {
     expect(book.lapsDone(log.entries[0]!)).toBe(2);
   });
 
+  it("ticks off the next leg on landing at its end, and nothing on landing elsewhere", () => {
+    const start = book.startFlight(book.EMPTY_LOGBOOK, loop, 1);
+    expect(book.landAt(start, "a", 2)).toBe(start);
+    let log = book.landAt(start, "b", 2);
+    expect(book.currentFlight(log)?.done).toBe(1);
+    log = book.landAt(log, "a", 3);
+    expect(book.currentFlight(log)?.done).toBe(2);
+    expect(book.landAt(log, "b", 4)).toBe(log);
+    expect(book.landAt(book.setAside(start), "b", 2).entries[0]?.done).toBe(0);
+  });
+
   it("clears only finished routes", () => {
     let log = book.startFlight(book.EMPTY_LOGBOOK, trip, 1);
     log = book.setDone(log, log.current!, 1, 2);

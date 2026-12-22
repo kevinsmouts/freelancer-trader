@@ -74,7 +74,7 @@ The base the player last docked at, including while they are flying.
 _Avoid_: Location, position, nearest base
 
 **Loan**:
-Credits lent to the player to cover what they are short for one chosen trade. Only one can be open at a time.
+Credits lent to the player to cover what they are short for the cargo of one leg. Only one can be open at a time.
 _Avoid_: Advance, debt, credit (in the game, credits are money)
 
 **Interest**:

@@ -10,19 +10,22 @@
       <div class="brand">
         <h1><a href="#">Freelancer Trader</a></h1>
         <span id="data-source" class="badge warn" hidden></span>
+        <span id="game-link" class="badge" role="status" hidden></span>
       </div>
       <div class="topbar-right">
         <div class="ship-bar" role="group" aria-label="Your ship">
           <div id="here"></div>
+          <button type="button" class="back-to-live" id="here-live" hidden>Go live</button>
           <div id="ship"></div>
           <label class="icon-field hold-field" data-tip="Cargo hold, in units">
             <span class="nav-icon" data-icon="cargo"></span>
             <input id="hold" type="number" min="1" step="1" inputmode="numeric" aria-label="Cargo hold, in units" />
           </label>
-          <label class="icon-field credits-field" data-tip="Credits">
+          <label class="icon-field credits-field" data-tip="Credits" id="credits-field">
             <span class="nav-icon" data-icon="credits"></span>
             <input id="credits" type="number" min="0" step="100" inputmode="numeric" aria-label="Credits" />
           </label>
+          <button type="button" class="back-to-live" id="credits-live" hidden>Go live</button>
           <details class="travel" id="travel-settings">
             <summary>Travel estimate</summary>
             <div class="travel-pop">

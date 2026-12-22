@@ -42,7 +42,8 @@ export function plannerPage(options: {
   log: () => Logbook;
   setLog: (log: Logbook) => void;
   onFullScreen: (maps: MapCard[]) => void;
-}): { update: () => void; showFlight: () => void } {
+  creditsAreLive: () => boolean;
+}): { update: () => void; showFlight: () => void; land: (base: string) => void } {
   const { universe, settings, names, mapBySystem, save, log, setLog } = options;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const graph = universe.map ? buildGraph(universe.map.objects) : undefined;
@@ -59,6 +60,8 @@ export function plannerPage(options: {
   /** The leg whose maps are showing: of the plan, or of the route being flown. */
   let shown: { card: "plan" | "flight"; leg: number } = { card: "plan", leg: 0 };
   let shownMaps: MapCard[] = [];
+  /** The leg ticked off because the player landed, until they do something else with the route. */
+  let landed: { flight: string; leg: number } | undefined;
 
   const query = (): PlayerQuery => ({
     here: settings.here,
@@ -189,13 +192,17 @@ export function plannerPage(options: {
       : `${loop && allDone ? '<button type="button" class="main-button" data-flight="again" title="Loads for the credits and hold in the top bar">Fly another lap</button>' : ""}
          <button type="button" class="plain-button" data-flight="finish">Finish</button>
          <button type="button" class="plain-button" data-flight="close" title="Keep it in the history for later">Set aside</button>
-         ${loop && allDone ? '<span class="hint">Update your credits first: the next lap is loaded for them.</span>' : ""}`;
+         ${loop && allDone && !options.creditsAreLive() ? '<span class="hint">Update your credits first: the next lap is loaded for them.</span>' : ""}`;
+    const justLanded = landed?.flight === e.id && landed.leg === e.done - 1 ? e.route.legs[landed.leg] : undefined;
+    const notice = justLanded
+      ? `<p class="landed-notice" role="status">Landed at ${escapeHtml(names.bases.get(justLanded.to)!.name)}: leg ${e.done} ticked off. <button type="button" class="link" data-flight="undo-landing">Undo</button></p>`
+      : "";
     return routeCard(e.route, names, {
       id: "flight",
       rankedBy: loop ? "profitPerMinute" : "profit",
       shownLeg: shown.card === "flight" ? shown.leg : undefined,
       done: e.done,
-      heading: `<h3 class="flight-title"><span class="nav-icon">${NAV_ICONS.ship}</span>${title}</h3>`,
+      heading: `<h3 class="flight-title"><span class="nav-icon">${NAV_ICONS.ship}</span>${title}</h3>${notice}`,
       actions,
     });
   }
@@ -448,6 +455,11 @@ export function plannerPage(options: {
     const flight = logbook.currentFlight(log());
     const action = (e.target as HTMLElement).closest<HTMLElement>("[data-flight]")?.dataset.flight;
     if (!flight) return;
+    if (action === "undo-landing" && landed) {
+      setLog(logbook.setDone(log(), flight.id, landed.leg, Date.now()));
+      shown = { card: "flight", leg: landed.leg };
+    }
+    if (action) landed = undefined;
     if (action === "finish") setLog(logbook.finishFlight(log(), flight.id, Date.now()));
     if (action === "close") setLog(logbook.setAside(log()));
     if (action === "again") {
@@ -460,6 +472,7 @@ export function plannerPage(options: {
     const box = e.target as HTMLInputElement;
     const flight = logbook.currentFlight(log());
     if (!flight || box.dataset.legDone === undefined) return;
+    landed = undefined;
     const leg = Number(box.dataset.legDone);
     const done = box.checked ? leg + 1 : leg;
     setLog(logbook.setDone(log(), flight.id, done, Date.now()));
@@ -468,6 +481,17 @@ export function plannerPage(options: {
     render();
     $("flight").querySelector<HTMLElement>(`[data-leg-done="${shown.leg}"]`)?.focus({ preventScroll: true });
   });
+
+  /** The player landed at a base: ticks off the leg that ends there. */
+  function land(base: string) {
+    const next = logbook.landAt(log(), base, Date.now());
+    if (next === log()) return;
+    setLog(next);
+    const flight = logbook.currentFlight(next)!;
+    landed = { flight: flight.id, leg: flight.done - 1 };
+    if (shown.card === "flight") shown.leg = Math.min(flight.done, flight.route.legs.length - 1);
+    render();
+  }
 
   function showFlight() {
     const flight = logbook.currentFlight(log());
@@ -486,5 +510,5 @@ export function plannerPage(options: {
   const flight = logbook.currentFlight(log());
   if (flight) shown = { card: "flight", leg: Math.min(flight.done, flight.route.legs.length - 1) };
 
-  return { update, showFlight };
+  return { update, showFlight, land };
 }
