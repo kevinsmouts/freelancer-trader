@@ -1,0 +1,99 @@
+import { DEFAULT_TRAVEL, type RankBy, type TravelModel } from "./routes";
+import type { Universe } from "./types";
+
+/** What the player has told the app. Saved in the browser between visits. */
+export interface Settings {
+  here: string;
+  /** Factions that let the player dock: the reputation side of access. */
+  factions: string[];
+  /** Systems the player can reach or is willing to go to: the map-progress side. */
+  systems: string[];
+  /** Picked ship id, or "" when the player typed their own hold size. */
+  ship: string;
+  hold: number;
+  credits: number;
+  buyHereOnly: boolean;
+  rankBy: RankBy;
+  /** Which list the access panel shows. */
+  pickerTab: PickerTab;
+  travel: TravelModel;
+}
+
+export type PickerTab = "factions" | "systems" | "bases";
+
+/**
+ * The bases open to the player: run by a faction that lets them dock, in a system they can reach.
+ * Access is the crossing of the two, never a list of bases ticked one by one.
+ */
+export function openBases(universe: Universe, factions: Iterable<string>, systems: Iterable<string>): Set<string> {
+  const f = new Set(factions);
+  const s = new Set(systems);
+  return new Set(universe.bases.filter((b) => f.has(b.faction) && s.has(b.system)).map((b) => b.id));
+}
+
+/** Factions and systems that have at least one base, the only ones worth a tick box. */
+export const tradingFactions = (universe: Universe) =>
+  universe.factions.filter((f) => universe.bases.some((b) => b.faction === f.id));
+export const tradingSystems = (universe: Universe) =>
+  universe.systems.filter((s) => universe.bases.some((b) => b.system === s.id));
+
+const key = (universe: Universe) => `freelancer-trader:v1:${universe.meta.source}`;
+
+export function defaultSettings(universe: Universe): Settings {
+  return {
+    here: universe.bases[0]?.id ?? "",
+    factions: tradingFactions(universe).map((f) => f.id),
+    systems: tradingSystems(universe).map((s) => s.id),
+    ship: "",
+    hold: 50,
+    credits: 10_000,
+    buyHereOnly: false,
+    rankBy: "profit",
+    pickerTab: "factions",
+    travel: { ...DEFAULT_TRAVEL },
+  };
+}
+
+/** Saved settings, with ids that no longer exist in the data dropped. */
+export function loadSettings(universe: Universe): Settings {
+  const defaults = defaultSettings(universe);
+  let saved: Partial<Settings> & { accessible?: unknown } = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(key(universe)) ?? "{}");
+  } catch {
+    // Unreadable settings: start from the defaults.
+  }
+  const known = new Set(universe.bases.map((b) => b.id));
+  const ids = (list: unknown, valid: { id: string }[]) => {
+    const ok = new Set(valid.map((v) => v.id));
+    return Array.isArray(list) ? list.filter((id): id is string => ok.has(id)) : undefined;
+  };
+  // Settings saved before access split into factions and systems held a list of base ids:
+  // keep every faction and system that had a ticked base.
+  const oldBases = Array.isArray(saved.accessible)
+    ? universe.bases.filter((b) => (saved.accessible as unknown[]).includes(b.id))
+    : undefined;
+  const ship = universe.ships?.find((s) => s.id === saved.ship);
+  const { accessible: _old, groupBy: _oldGroupBy, ...kept } = saved as typeof saved & { groupBy?: unknown };
+  return {
+    ...defaults,
+    ...kept,
+    // A picked ship's hold comes from the data, in case the data changed since the last visit.
+    ship: ship?.id ?? "",
+    hold: ship?.hold ?? saved.hold ?? defaults.hold,
+    here: saved.here && known.has(saved.here) ? saved.here : defaults.here,
+    factions:
+      ids(saved.factions, tradingFactions(universe)) ??
+      (oldBases ? [...new Set(oldBases.map((b) => b.faction))] : defaults.factions),
+    systems:
+      ids(saved.systems, tradingSystems(universe)) ??
+      (oldBases ? [...new Set(oldBases.map((b) => b.system))] : defaults.systems),
+    rankBy: saved.rankBy === "profitPerMinute" ? "profitPerMinute" : "profit",
+    pickerTab: saved.pickerTab === "systems" || saved.pickerTab === "bases" ? saved.pickerTab : "factions",
+    travel: { ...defaults.travel, ...saved.travel },
+  };
+}
+
+export function saveSettings(universe: Universe, settings: Settings): void {
+  localStorage.setItem(key(universe), JSON.stringify(settings));
+}

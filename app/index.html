@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Freelancer Trader</title>
+  </head>
+  <body>
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <h1><a href="#">Freelancer Trader</a></h1>
+        <span id="data-source" class="badge warn" hidden></span>
+      </div>
+      <div class="topbar-right">
+        <div class="ship-bar" role="group" aria-label="Your ship">
+          <div id="here"></div>
+          <div id="ship"></div>
+          <label class="icon-field hold-field" data-tip="Cargo hold, in units">
+            <span class="nav-icon" data-icon="cargo"></span>
+            <input id="hold" type="number" min="1" step="1" inputmode="numeric" aria-label="Cargo hold, in units" />
+          </label>
+          <label class="icon-field credits-field" data-tip="Credits">
+            <span class="nav-icon" data-icon="credits"></span>
+            <input id="credits" type="number" min="0" step="100" inputmode="numeric" aria-label="Credits" />
+          </label>
+          <details class="travel" id="travel-settings">
+            <summary>Travel estimate</summary>
+            <div class="travel-pop">
+              <p class="hint">Until the data has real distances, every trip costs a flat time plus a time per jump.</p>
+              <div class="field-row">
+                <label class="field">
+                  <span>Min per trip</span>
+                  <input id="min-within" type="number" min="0" step="0.5" />
+                </label>
+                <label class="field">
+                  <span>Min per jump</span>
+                  <input id="min-jump" type="number" min="0" step="0.5" />
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
+        <nav class="page-links" aria-label="Pages">
+          <a class="nav-button" id="open-bases" href="#bases"><strong id="open-count"></strong><span>bases <span class="wide-only">open</span></span></a>
+          <a class="nav-button square" id="open-maps" href="#maps" aria-label="System maps" data-tip="System maps"><span class="nav-icon" data-icon="map"></span></a>
+        </nav>
+      </div>
+    </header>
+    <main class="page trades" id="trades-page">
+      <aside class="trip-column" id="trip-maps" aria-label="Maps of the trip">
+        <div class="trip-scroll" id="trip-scroll"></div>
+      </aside>
+      <section class="results">
+        <div class="results-head">
+          <h2>Best trades</h2>
+          <div class="results-controls">
+            <label class="toggle">
+              <span>Rank by</span>
+              <select id="rank-by">
+                <option value="profit">Profit per trip</option>
+                <option value="profitPerMinute">Profit per minute</option>
+              </select>
+            </label>
+            <label class="toggle">
+              <input id="buy-here" type="checkbox" />
+              <span>Only buy where I'm docked</span>
+            </label>
+          </div>
+        </div>
+        <div id="best"></div>
+        <div id="routes"></div>
+      </section>
+    </main>
+    <main class="page" id="access-page" hidden>
+      <div class="access-head">
+        <div>
+          <a class="back" href="#">← Back to trades</a>
+          <h2>Where you can trade</h2>
+          <p class="hint">A base is open when its faction lets you dock <em>and</em> you can reach its system.</p>
+        </div>
+        <div class="picker-tools">
+          <div class="segmented tabs" role="group" aria-label="Access list">
+            <button type="button" data-tab="factions">Factions <span id="tab-factions"></span></button>
+            <button type="button" data-tab="systems">Systems <span id="tab-systems"></span></button>
+            <button type="button" data-tab="bases">Open bases <span id="tab-bases"></span></button>
+          </div>
+          <input id="base-search" type="search" placeholder="Filter" aria-label="Filter" />
+          <div class="quick" id="picker-quick">
+            <button type="button" data-select="all" title="Tick everything shown">All</button>
+            <button type="button" data-select="none" title="Untick everything shown">None</button>
+          </div>
+        </div>
+      </div>
+      <div id="base-list" class="access-list"></div>
+    </main>
+    <main class="page maps" id="maps-page" hidden>
+      <div class="maps-search">
+        <a class="back" href="#">← Back to trades</a>
+        <input id="map-search" type="search" placeholder="Search a base or system" aria-label="Search a base or system" autocomplete="off" spellcheck="false" />
+      </div>
+      <div id="map-list" class="map-list"></div>
+      <section id="map-view" class="map-view" aria-live="polite"></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,518 @@
+{
+  "meta": {
+    "source": "sample",
+    "note": "Invented systems, bases and prices for building the app. Not real Freelancer data."
+  },
+  "systems": [
+    {
+      "id": "kestrel",
+      "name": "Kestrel"
+    },
+    {
+      "id": "orin",
+      "name": "Orin"
+    },
+    {
+      "id": "vesper",
+      "name": "Vesper"
+    },
+    {
+      "id": "talon",
+      "name": "Talon"
+    },
+    {
+      "id": "drift",
+      "name": "Drift"
+    }
+  ],
+  "connections": [
+    [
+      "kestrel",
+      "orin"
+    ],
+    [
+      "orin",
+      "vesper"
+    ],
+    [
+      "orin",
+      "talon"
+    ],
+    [
+      "talon",
+      "drift"
+    ],
+    [
+      "vesper",
+      "drift"
+    ]
+  ],
+  "factions": [
+    {
+      "id": "kestrel_authority",
+      "name": "Kestrel Authority"
+    },
+    {
+      "id": "orin_corp",
+      "name": "Orin Corporate"
+    },
+    {
+      "id": "free_traders",
+      "name": "Free Traders"
+    },
+    {
+      "id": "vesper_outcasts",
+      "name": "Vesper Outcasts"
+    }
+  ],
+  "commodities": [
+    {
+      "id": "water",
+      "name": "Water",
+      "volume": 1
+    },
+    {
+      "id": "food",
+      "name": "Food Rations",
+      "volume": 1
+    },
+    {
+      "id": "consumer",
+      "name": "Consumer Goods",
+      "volume": 1
+    },
+    {
+      "id": "boron",
+      "name": "Boron",
+      "volume": 1
+    },
+    {
+      "id": "hull",
+      "name": "Ship Hull Panels",
+      "volume": 2
+    },
+    {
+      "id": "engine",
+      "name": "Engine Components",
+      "volume": 1
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "volume": 1
+    },
+    {
+      "id": "optronics",
+      "name": "Optronics",
+      "volume": 1
+    }
+  ],
+  "bases": [
+    {
+      "id": "kestrel_prime",
+      "name": "Kestrel Prime",
+      "system": "kestrel",
+      "faction": "kestrel_authority",
+      "kind": "planet"
+    },
+    {
+      "id": "kestrel_shipyard",
+      "name": "Kestrel Shipyard",
+      "system": "kestrel",
+      "faction": "kestrel_authority",
+      "kind": "station"
+    },
+    {
+      "id": "halden_outpost",
+      "name": "Halden Outpost",
+      "system": "kestrel",
+      "faction": "free_traders",
+      "kind": "station"
+    },
+    {
+      "id": "orin_exchange",
+      "name": "Orin Exchange",
+      "system": "orin",
+      "faction": "orin_corp",
+      "kind": "station"
+    },
+    {
+      "id": "orin_mining_hub",
+      "name": "Orin Mining Hub",
+      "system": "orin",
+      "faction": "orin_corp",
+      "kind": "station"
+    },
+    {
+      "id": "vesper_hollow",
+      "name": "Vesper Hollow",
+      "system": "vesper",
+      "faction": "vesper_outcasts",
+      "kind": "planet"
+    },
+    {
+      "id": "vesper_relay",
+      "name": "Vesper Relay",
+      "system": "vesper",
+      "faction": "free_traders",
+      "kind": "station"
+    },
+    {
+      "id": "talon_station",
+      "name": "Talon Station",
+      "system": "talon",
+      "faction": "kestrel_authority",
+      "kind": "station"
+    },
+    {
+      "id": "talon_refinery",
+      "name": "Talon Refinery",
+      "system": "talon",
+      "faction": "orin_corp",
+      "kind": "station"
+    },
+    {
+      "id": "drift_haven",
+      "name": "Drift Haven",
+      "system": "drift",
+      "faction": "vesper_outcasts",
+      "kind": "planet"
+    },
+    {
+      "id": "drift_depot",
+      "name": "Drift Depot",
+      "system": "drift",
+      "faction": "free_traders",
+      "kind": "station"
+    },
+    {
+      "id": "ember_rock",
+      "name": "Ember Rock",
+      "system": "drift",
+      "faction": "vesper_outcasts",
+      "kind": "station"
+    }
+  ],
+  "market": [
+    {
+      "base": "kestrel_prime",
+      "commodity": "food",
+      "price": 42,
+      "sells": true
+    },
+    {
+      "base": "kestrel_prime",
+      "commodity": "consumer",
+      "price": 96,
+      "sells": true
+    },
+    {
+      "base": "kestrel_prime",
+      "commodity": "gold",
+      "price": 780,
+      "sells": false
+    },
+    {
+      "base": "kestrel_prime",
+      "commodity": "optronics",
+      "price": 1125,
+      "sells": false
+    },
+    {
+      "base": "kestrel_prime",
+      "commodity": "boron",
+      "price": 180,
+      "sells": false
+    },
+    {
+      "base": "kestrel_shipyard",
+      "commodity": "hull",
+      "price": 150,
+      "sells": true
+    },
+    {
+      "base": "kestrel_shipyard",
+      "commodity": "engine",
+      "price": 390,
+      "sells": false
+    },
+    {
+      "base": "kestrel_shipyard",
+      "commodity": "boron",
+      "price": 203,
+      "sells": false
+    },
+    {
+      "base": "kestrel_shipyard",
+      "commodity": "water",
+      "price": 56,
+      "sells": false
+    },
+    {
+      "base": "halden_outpost",
+      "commodity": "water",
+      "price": 24,
+      "sells": true
+    },
+    {
+      "base": "halden_outpost",
+      "commodity": "engine",
+      "price": 255,
+      "sells": true
+    },
+    {
+      "base": "halden_outpost",
+      "commodity": "food",
+      "price": 78,
+      "sells": false
+    },
+    {
+      "base": "halden_outpost",
+      "commodity": "gold",
+      "price": 660,
+      "sells": false
+    },
+    {
+      "base": "orin_exchange",
+      "commodity": "consumer",
+      "price": 168,
+      "sells": false
+    },
+    {
+      "base": "orin_exchange",
+      "commodity": "optronics",
+      "price": 675,
+      "sells": true
+    },
+    {
+      "base": "orin_exchange",
+      "commodity": "engine",
+      "price": 360,
+      "sells": false
+    },
+    {
+      "base": "orin_exchange",
+      "commodity": "hull",
+      "price": 325,
+      "sells": false
+    },
+    {
+      "base": "orin_mining_hub",
+      "commodity": "boron",
+      "price": 83,
+      "sells": true
+    },
+    {
+      "base": "orin_mining_hub",
+      "commodity": "gold",
+      "price": 480,
+      "sells": true
+    },
+    {
+      "base": "orin_mining_hub",
+      "commodity": "food",
+      "price": 87,
+      "sells": false
+    },
+    {
+      "base": "orin_mining_hub",
+      "commodity": "water",
+      "price": 60,
+      "sells": false
+    },
+    {
+      "base": "vesper_hollow",
+      "commodity": "gold",
+      "price": 960,
+      "sells": false
+    },
+    {
+      "base": "vesper_hollow",
+      "commodity": "optronics",
+      "price": 1350,
+      "sells": false
+    },
+    {
+      "base": "vesper_hollow",
+      "commodity": "consumer",
+      "price": 204,
+      "sells": false
+    },
+    {
+      "base": "vesper_hollow",
+      "commodity": "water",
+      "price": 20,
+      "sells": true
+    },
+    {
+      "base": "vesper_relay",
+      "commodity": "food",
+      "price": 39,
+      "sells": true
+    },
+    {
+      "base": "vesper_relay",
+      "commodity": "hull",
+      "price": 363,
+      "sells": false
+    },
+    {
+      "base": "vesper_relay",
+      "commodity": "engine",
+      "price": 450,
+      "sells": false
+    },
+    {
+      "base": "talon_station",
+      "commodity": "consumer",
+      "price": 156,
+      "sells": false
+    },
+    {
+      "base": "talon_station",
+      "commodity": "boron",
+      "price": 225,
+      "sells": false
+    },
+    {
+      "base": "talon_station",
+      "commodity": "hull",
+      "price": 188,
+      "sells": true
+    },
+    {
+      "base": "talon_station",
+      "commodity": "food",
+      "price": 72,
+      "sells": false
+    },
+    {
+      "base": "talon_refinery",
+      "commodity": "boron",
+      "price": 105,
+      "sells": true
+    },
+    {
+      "base": "talon_refinery",
+      "commodity": "water",
+      "price": 52,
+      "sells": false
+    },
+    {
+      "base": "talon_refinery",
+      "commodity": "gold",
+      "price": 720,
+      "sells": false
+    },
+    {
+      "base": "talon_refinery",
+      "commodity": "engine",
+      "price": 240,
+      "sells": true
+    },
+    {
+      "base": "drift_haven",
+      "commodity": "optronics",
+      "price": 1620,
+      "sells": false
+    },
+    {
+      "base": "drift_haven",
+      "commodity": "gold",
+      "price": 1050,
+      "sells": false
+    },
+    {
+      "base": "drift_haven",
+      "commodity": "food",
+      "price": 96,
+      "sells": false
+    },
+    {
+      "base": "drift_haven",
+      "commodity": "consumer",
+      "price": 108,
+      "sells": true
+    },
+    {
+      "base": "drift_depot",
+      "commodity": "gold",
+      "price": 540,
+      "sells": true
+    },
+    {
+      "base": "drift_depot",
+      "commodity": "engine",
+      "price": 480,
+      "sells": false
+    },
+    {
+      "base": "drift_depot",
+      "commodity": "water",
+      "price": 22,
+      "sells": true
+    },
+    {
+      "base": "drift_depot",
+      "commodity": "hull",
+      "price": 375,
+      "sells": false
+    },
+    {
+      "base": "ember_rock",
+      "commodity": "optronics",
+      "price": 855,
+      "sells": true
+    },
+    {
+      "base": "ember_rock",
+      "commodity": "boron",
+      "price": 255,
+      "sells": false
+    },
+    {
+      "base": "ember_rock",
+      "commodity": "consumer",
+      "price": 186,
+      "sells": false
+    }
+  ],
+  "ships": [
+    {
+      "id": "sparrow",
+      "name": "Sparrow",
+      "hold": 25,
+      "class": "Light fighter"
+    },
+    {
+      "id": "kite",
+      "name": "Kite",
+      "hold": 35,
+      "class": "Light fighter"
+    },
+    {
+      "id": "warden",
+      "name": "Warden",
+      "hold": 50,
+      "class": "Heavy fighter"
+    },
+    {
+      "id": "bastion",
+      "name": "Bastion",
+      "hold": 60,
+      "class": "Heavy fighter"
+    },
+    {
+      "id": "mule",
+      "name": "Mule",
+      "hold": 90,
+      "class": "Freighter"
+    },
+    {
+      "id": "hauler",
+      "name": "Hauler",
+      "hold": 140,
+      "class": "Freighter"
+    }
+  ]
+}

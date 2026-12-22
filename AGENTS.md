@@ -1,0 +1,53 @@
+# Freelancer Trader
+
+Tools for finding profitable trade routes in **Freelancer** (Digital Anvil / Microsoft, 2003), a space game where the player buys commodities at one base and sells them at another.
+
+The core question every tool here answers: **given where I am and what I can reach, what should I buy, where should I sell it, and which way should I fly?**
+
+## Status
+
+**v0.1.0, unpackaged.** A web app ranks trades from real game data that a script extracts from the player's own install. It runs from source with `pnpm dev`. Packaging it as a v1 is still to be discussed.
+
+## Documentation
+
+- `docs/architecture.md`: how the extractor, the data format, flight times, ranking and the app work, the reasons behind each decision, known limits, and what packaging must solve. Read it before changing any of them. Update it with the change, and record new decisions and their reasons there.
+- `docs/research/commodity-price-data.md`: the game's file formats, how prices and travel times are computed, and the licences of other tools. Read it before touching extraction rules or looking at another project's code.
+
+## Commands
+
+Run in `app/`, with pnpm, not npm:
+
+- `pnpm dev` starts the app (also the `app` entry in `.claude/launch.json`).
+- `pnpm test` and `pnpm build` (which also checks types) must pass before a change is done. Check interface changes in the browser too, at desktop and phone width: no test covers them.
+- `pnpm extract "/path/to/Freelancer"` rebuilds the game data. Needed after changing the extractor, or when a mod changes the game.
+
+## Rules
+
+- **Keep game data out of the repo and out of anything shared.** `universe.json` and `icons/` under `app/public/data/` come from the player's install and are ignored by git, but `pnpm build` copies them into `dist/`. Test fixtures and `sample.json` are invented; keep them so.
+- **Stay out of darkstat's source code**: its licence bars processing by AI. Its published pages are fine to check numbers against. FLCompanion is for ideas only, not for copying. Librelancer (MIT) may be adapted.
+- **`Universe` in `app/src/types.ts` is the only link between extractor and app.** Anything new the app needs from the game goes through it.
+- **Lower-case every game id**: the files mix case and the game ignores it.
+- **Give CSS classes specific names.** `style.css` is one global sheet, and generic names such as `badge` and `empty` have collided before.
+
+## Domain
+
+- **System**: a star system (e.g. New York, California). The map is a graph of systems.
+- **Base**: anywhere you can dock and trade: a planet, station or outpost. Each base sits in one system and belongs to one faction.
+- **Commodity**: a tradeable good (e.g. Gold, Engine Components, Cardamine). A base sells some commodities and buys others, each at its own price.
+- **Route**: buy at base A, fly to base B, sell there. The app ranks single trades; chaining them (the cargo sold at B pays for a load to C) is not built.
+- **Connections**: **trade lanes** link points inside a system and are much faster than cruising through open space. **Jump gates** and **jump holes** connect systems. Travel time depends on which of these a path uses, so straight-line distance is a poor proxy.
+- **Constraints on the player**:
+  - **Cargo hold**: how many units the ship carries. This caps the profit of a single trip.
+  - **Credits**: what you can afford to buy.
+  - **Reputation**: a faction hostile to you won't let you dock at its bases, and hostile ships make some paths unsafe.
+  - **Map access**: systems you haven't discovered or can't reach are out of the picture.
+
+## What "best" means
+
+Rank routes by **profit per trip** by default: the player's choice. It is `sell price × units that survive the flight − buy price × units bought`, where units bought is the smaller of what fits in the hold and what the player can afford. Ties go to the shorter trip. **Profit per minute** is the second ranking, and the softer figure, since flight times are modelled from the map and not measured in the game.
+
+Ranking per trip ignores distance, so with everything ticked the top route can start on the far side of the map. The player's ticked systems are what keep it within reach.
+
+Every recommendation takes the player's **context** as input: current base, cargo hold, credits, and which factions and systems are open. A route the player can't dock at, can't afford or can't reach is not an answer.
+
+Treat the unmodded game as the target: its prices are **static**, so a route that pays once pays every time. Mods (e.g. Discovery) change prices, add systems and may make the economy dynamic, so keep mod data swappable.
